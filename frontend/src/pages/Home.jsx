@@ -1,255 +1,266 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Activity, Brain, Compass, Shield, Swords, Zap } from 'lucide-react';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import ServiceBento from '../components/scrolltide/ServiceBento';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import { MOTION, pageTransitionVariants } from '../motion/motionConfig';
+
+const BENTO_FEATURES = [
+  {
+    id: 'hq',
+    eyebrow: '01 / COMMAND CENTER',
+    title: 'Interactive 3D Headquarters',
+    description:
+      'Command your daily progression inside a live Three.js operations yard. Inspect active zones, shift lighting, and telemetry in one console.',
+    icon: Compass,
+    meta: 'Quayline Architecture'
+  },
+  {
+    id: 'study',
+    eyebrow: '02 / DEEP WORK',
+    title: 'Focus Blinds & Study Tracking',
+    description:
+      'Flip the architectural blinds shut to dim distractions into dusk while recording real timed focus sessions and Selvedge date-range analytics.',
+    icon: Zap,
+    meta: 'Environmental Focus'
+  },
+  {
+    id: 'dungeons',
+    eyebrow: '03 / HUNTER REALM',
+    title: 'Dungeon Gates & World Bosses',
+    description:
+      'Turn real-world discipline into dimensional gate raids, team boss damage, skill-tree unlocks, and shadow extraction.',
+    icon: Swords,
+    meta: 'Server-Verified XP'
+  },
+  {
+    id: 'tempra',
+    eyebrow: '04 / WELLNESS',
+    title: 'Tempra Mood Sanctuary',
+    description:
+      'Log daily mood, stress, energy, and private reflections with a weather-reactive 3D companion built for calm clarity.',
+    icon: Brain,
+    meta: 'Private Journal'
+  },
+  {
+    id: 'community',
+    eyebrow: '05 / GUILDS & DISCIPLINE',
+    title: 'Habit Streaks & Guild Accountability',
+    description:
+      'Join hunter guilds, track verified discipline challenges, and measure genuine historical consistency on global leaderboards.',
+    icon: Shield,
+    meta: 'Real Activity Logs'
+  }
+];
 
 const Home = () => {
-    return (
-        <div style={{ paddingTop: '0rem' }}>
-            {/* Hero Section */}
-            <section style={{
-                minHeight: '100vh',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textAlign: 'center',
-                position: 'relative',
-                overflow: 'hidden',
-                padding: '2rem 1rem'
-            }}>
-                {/* Animated Background Orbs */}
-                <div className="orb" style={{
-                    position: 'absolute',
-                    top: '20%',
-                    left: '10%',
-                    width: '300px',
-                    height: '300px',
-                    background: 'radial-gradient(circle, rgba(16, 185, 129, 0.15), transparent)',
-                    borderRadius: '50%',
-                    filter: 'blur(60px)',
-                    animation: 'float 6s ease-in-out infinite'
-                }} />
-                <div className="orb" style={{
-                    position: 'absolute',
-                    top: '60%',
-                    right: '15%',
-                    width: '250px',
-                    height: '250px',
-                    background: 'radial-gradient(circle, rgba(245, 158, 11, 0.15), transparent)',
-                    borderRadius: '50%',
-                    filter: 'blur(60px)',
-                    animation: 'float 8s ease-in-out infinite reverse'
-                }} />
-                <div className="orb" style={{
-                    position: 'absolute',
-                    bottom: '10%',
-                    left: '50%',
-                    width: '200px',
-                    height: '200px',
-                    background: 'radial-gradient(circle, rgba(6, 182, 212, 0.12), transparent)',
-                    borderRadius: '50%',
-                    filter: 'blur(50px)',
-                    animation: 'float 7s ease-in-out infinite'
-                }} />
+  const navigate = useNavigate();
+  const user = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('user'));
+    } catch {
+      return null;
+    }
+  })();
 
-                <div className="animate-fade-in" style={{ position: 'relative', zIndex: 1 }}>
-                    <div style={{ marginBottom: '2rem', animation: 'pulse 2s ease-in-out infinite' }}>
-                        <span style={{ fontSize: 'clamp(4rem, 10vw, 6rem)' }}>⚔️</span>
-                    </div>
-
-                    <h1 className="gradient-text" style={{
-                        fontSize: 'clamp(3rem, 8vw, 5.5rem)',
-                        fontWeight: '900',
-                        marginBottom: '1.5rem',
-                        fontFamily: 'var(--font-heading)',
-                        letterSpacing: '2px',
-                        textShadow: '0 0 40px rgba(16, 185, 129, 0.5)'
-                    }}>
-                        SOLO LEVELING
-                    </h1>
-
-                    <p style={{
-                        fontSize: 'clamp(1.2rem, 3vw, 1.8rem)',
-                        color: 'var(--text-muted)',
-                        marginBottom: '3rem',
-                        maxWidth: '600px',
-                        margin: '0 auto 3rem'
-                    }}>
-                        The ultimate platform to level up your life.
-                        <br />
-                        <span style={{ color: 'var(--primary-light)', fontWeight: '600' }}>
-                            Train. Evolve. Dominate.
-                        </span>
-                    </p>
-
-                    <div style={{
-                        display: 'flex',
-                        gap: '1.5rem',
-                        justifyContent: 'center',
-                        flexWrap: 'wrap'
-                    }}>
-                        <Link to="/register" className="btn btn-primary" style={{
-                            fontSize: '1.1rem',
-                            padding: '1rem 2.5rem',
-                            boxShadow: 'var(--glow-primary)'
-                        }}>
-                            🚀 Begin Your Journey
-                        </Link>
-                        <Link to="/login" className="btn btn-outline" style={{
-                            fontSize: '1.1rem',
-                            padding: '1rem 2.5rem'
-                        }}>
-                            🔑 Login
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
-            {/* Features Section */}
-            <section className="container" style={{ padding: '4rem 2rem' }}>
-                <h2 className="gradient-text" style={{
-                    textAlign: 'center',
-                    fontSize: 'clamp(2rem, 5vw, 3rem)',
-                    marginBottom: '3rem',
-                    fontFamily: 'var(--font-heading)'
-                }}>
-                    POWER UP YOUR LIFE
-                </h2>
-
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                    gap: '2rem',
-                    marginBottom: '4rem'
-                }}>
-                    <FeatureCard
-                        icon="📚"
-                        title="Study & Track"
-                        description="Track your study hours and watch your knowledge stats grow stronger each day."
-                    />
-                    <FeatureCard
-                        icon="⚔️"
-                        title="Conquer Gates"
-                        description="Challenge dungeons, complete quests, and earn rewards as you progress."
-                    />
-                    <FeatureCard
-                        icon="🏆"
-                        title="Compete & Rise"
-                        description="Climb the leaderboards and prove yourself among the elite hunters."
-                    />
-                    <FeatureCard
-                        icon="👥"
-                        title="Join Guilds"
-                        description="Team up with other hunters, share achievements, and grow together."
-                    />
-                </div>
-            </section>
-
-            {/* Stats Section */}
-            <section className="container" style={{ padding: '4rem 2rem' }}>
-                <div className="card" style={{
-                    background: 'rgba(15, 20, 25, 0.6)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    padding: '3rem',
-                    textAlign: 'center'
-                }}>
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                        gap: '3rem'
-                    }}>
-                        <StatItem value="10K+" label="Active Hunters" />
-                        <StatItem value="500K+" label="Gates Cleared" />
-                        <StatItem value="250+" label="Active Guilds" />
-                    </div>
-                </div>
-            </section>
-
-            {/* CTA Section */}
-            <section className="container" style={{ padding: '4rem 2rem 6rem', textAlign: 'center' }}>
-                <h2 className="gradient-text" style={{
-                    fontSize: 'clamp(2rem, 5vw, 3rem)',
-                    marginBottom: '1.5rem',
-                    fontFamily: 'var(--font-heading)'
-                }}>
-                    READY TO AWAKEN?
-                </h2>
-                <p style={{
-                    fontSize: '1.2rem',
-                    color: 'var(--text-muted)',
-                    marginBottom: '2.5rem',
-                    maxWidth: '600px',
-                    margin: '0 auto 2.5rem'
-                }}>
-                    Join thousands of hunters leveling up every single day
-                </p>
-                <Link to="/register" className="btn btn-primary" style={{
-                    fontSize: '1.2rem',
-                    padding: '1.2rem 3rem',
-                    boxShadow: 'var(--glow-primary)'
-                }}>
-                    ⚡ Start Now - It's Free
-                </Link>
-            </section>
-        </div>
-    );
-};
-
-const FeatureCard = ({ icon, title, description }) => (
-    <div className="card" style={{
-        textAlign: 'center',
-        transition: 'all 0.4s ease',
-        cursor: 'pointer'
-    }}
-        onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'translateY(-10px) scale(1.02)';
-            e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ maxWidth: '1320px', margin: '0 auto', padding: '24px 20px 80px' }}
+    >
+      {/* HOUSE-INSPIRED ARCHITECTURAL HERO */}
+      <section
+        style={{
+          position: 'relative',
+          borderRadius: '24px',
+          overflow: 'hidden',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          background:
+            'linear-gradient(180deg, rgba(16, 20, 28, 0.86) 0%, rgba(9, 12, 18, 0.94) 100%)',
+          padding: 'clamp(44px, 7vw, 88px) clamp(24px, 5vw, 64px)',
+          marginBottom: '48px',
+          boxShadow: '0 36px 90px rgba(0, 0, 0, 0.65)'
         }}
-        onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'translateY(0) scale(1)';
-            e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.15)';
-        }}>
-        <div style={{
-            fontSize: '3.5rem',
-            marginBottom: '1.5rem',
-            animation: 'float 3s ease-in-out infinite'
-        }}>
-            {icon}
-        </div>
-        <h3 style={{
-            fontSize: '1.5rem',
-            marginBottom: '1rem',
-            color: 'var(--primary-light)',
-            fontFamily: 'var(--font-heading)'
-        }}>
-            {title}
-        </h3>
-        <p style={{
-            color: 'var(--text-muted)',
-            lineHeight: '1.6'
-        }}>
-            {description}
-        </p>
-    </div>
-);
+      >
+        {/* Architectural glass mullions & horizon backdrop */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage:
+              'linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(180deg, rgba(255,255,255,0.03) 1px, transparent 1px)',
+            backgroundSize: '120px 100%, 100% 180px',
+            pointerEvents: 'none'
+          }}
+        />
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: '58%',
+            height: '1px',
+            background: 'linear-gradient(90deg, transparent, rgba(245,158,11,0.35), rgba(56,189,248,0.35), transparent)',
+            pointerEvents: 'none'
+          }}
+        />
 
-const StatItem = ({ value, label }) => (
-    <div>
-        <div className="gradient-text" style={{
-            fontSize: 'clamp(2.5rem, 5vw, 3.5rem)',
-            fontWeight: 'bold',
-            marginBottom: '0.5rem',
-            fontFamily: 'var(--font-heading)'
-        }}>
-            {value}
+        <div style={{ position: 'relative', zIndex: 2, maxWidth: '720px' }}>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: MOTION.ease.architectural }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '5px 12px',
+              borderRadius: '999px',
+              background: 'rgba(245, 158, 11, 0.12)',
+              border: '1px solid rgba(245, 158, 11, 0.3)',
+              color: '#fbbf24',
+              fontSize: '0.72rem',
+              letterSpacing: '0.14em',
+              fontWeight: 700,
+              marginBottom: '20px'
+            }}
+          >
+            <span>SYSTEM V3.0</span>
+            <span>•</span>
+            <span>HUNTER OPERATIONS PLATFORM</span>
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.08, ease: MOTION.ease.architectural }}
+            style={{
+              fontSize: 'clamp(2.3rem, 5.2vw, 4.1rem)',
+              fontWeight: 700,
+              lineHeight: 1.06,
+              letterSpacing: '-0.03em',
+              color: '#f8fafc',
+              margin: 0
+            }}
+          >
+            Discipline architected for those who refuse to stay E-Rank.
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.18, ease: MOTION.ease.architectural }}
+            style={{
+              fontSize: '1.04rem',
+              color: '#94a3b8',
+              lineHeight: 1.65,
+              marginTop: '20px',
+              maxWidth: '580px'
+            }}
+          >
+            Transform real-world study, workouts, habits, and mental clarity into verifiable RPG progression inside an interactive 3D Hunter Headquarters.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.26, ease: MOTION.ease.architectural }}
+            style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '30px' }}
+          >
+            {user?.token ? (
+              <FullstopButton variant="light" size="lg" onClick={() => navigate('/dashboard')}>
+                Enter Command HQ
+              </FullstopButton>
+            ) : (
+              <>
+                <FullstopButton variant="light" size="lg" onClick={() => navigate('/register')}>
+                  Begin Awakening
+                </FullstopButton>
+                <FullstopButton variant="ghost" size="lg" onClick={() => navigate('/login')}>
+                  Hunter Login
+                </FullstopButton>
+              </>
+            )}
+            <FullstopButton variant="amber" size="lg" onClick={() => navigate('/pricing')}>
+              View Tiers
+            </FullstopButton>
+          </motion.div>
         </div>
-        <div style={{
-            fontSize: '1.1rem',
-            color: 'var(--text-muted)',
-            fontWeight: '600'
-        }}>
-            {label}
-        </div>
-    </div>
-);
+      </section>
+
+      {/* SERVICE BENTO ARCHITECTURE */}
+      <div style={{ marginBottom: '48px' }}>
+        <ServiceBento
+          title="Every discipline, unified in one System"
+          subtitle="Built around real backend activity logs, server-verified progression, and tactile interactive surfaces."
+          items={BENTO_FEATURES}
+          onItemClick={() => navigate(user?.token ? '/dashboard' : '/register')}
+        />
+      </div>
+
+      {/* HOW IT WORKS + CONTACT CTA */}
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+        <RimeSurface
+          style={{
+            borderRadius: '18px',
+            padding: '28px',
+            background: 'rgba(15, 19, 27, 0.88)',
+            border: '1px solid rgba(255,255,255,0.08)'
+          }}
+        >
+          <div style={{ fontSize: '0.7rem', letterSpacing: '0.14em', color: '#38bdf8', fontWeight: 700 }}>
+            PROGRESSION LOOP
+          </div>
+          <h2 style={{ fontSize: '1.45rem', marginTop: '8px', color: '#f8fafc' }}>
+            Real Effort → Verified XP
+          </h2>
+          <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.6, marginTop: '10px' }}>
+            Every study session, workout, habit check-in, and mental log writes to MongoDB, triggers atomic idempotent XP calculations, damages active Raid Bosses, and unlocks achievements.
+          </p>
+          <div style={{ marginTop: '18px', display: 'flex', gap: '12px', alignItems: 'center', fontSize: '0.8rem', color: '#cbd5e1' }}>
+            <Activity size={16} style={{ color: '#10b981' }} />
+            <span>Zero fabricated metrics • Idempotent rewards</span>
+          </div>
+        </RimeSurface>
+
+        <RimeSurface
+          style={{
+            borderRadius: '18px',
+            padding: '28px',
+            background: 'rgba(15, 19, 27, 0.88)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between'
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '0.7rem', letterSpacing: '0.14em', color: '#f59e0b', fontWeight: 700 }}>
+              SUPPORT & FEEDBACK
+            </div>
+            <h2 style={{ fontSize: '1.45rem', marginTop: '8px', color: '#f8fafc' }}>
+              Need help or have a feature request?
+            </h2>
+            <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.6, marginTop: '10px' }}>
+              Send bug reports, guild inquiries, or feature proposals directly through the System support desk.
+            </p>
+          </div>
+          <div style={{ marginTop: '20px' }}>
+            <Link to="/contact" style={{ textDecoration: 'none' }}>
+              <FullstopButton variant="primary">Open Support Desk</FullstopButton>
+            </Link>
+          </div>
+        </RimeSurface>
+      </section>
+    </motion.div>
+  );
+};
 
 export default Home;

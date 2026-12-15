@@ -1,283 +1,205 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
-import Loader from '../components/Loader';
+import PageHeader from '../components/design/PageHeader';
+import Drift from '../components/scrolltide/Drift';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import CharacterTimelineWidget from '../components/CharacterTimelineWidget';
+import { pageTransitionVariants } from '../motion/motionConfig';
 
 const ProfilePage = () => {
-    const navigate = useNavigate();
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [editing, setEditing] = useState(false);
-    const [formData, setFormData] = useState({
-        username: '',
-        email: '',
-        biography: ''
-    });
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [formData, setFormData] = useState({ username: '', email: '', biography: '' });
 
-    useEffect(() => {
-        fetchProfile();
-    }, []);
-
-    const fetchProfile = async () => {
-        try {
-            const storedUser = JSON.parse(localStorage.getItem('user'));
-            if (!storedUser || !storedUser.token) {
-                navigate('/login');
-                return;
-            }
-
-            const config = {
-                headers: {
-                    Authorization: `Bearer ${storedUser.token}`,
-                },
-            };
-
-            const { data } = await axios.get('/api/auth/profile', config);
-            setUser(data);
-            setFormData({
-                username: data.username,
-                email: data.email,
-                biography: data.biography || ''
-            });
-        } catch (error) {
-            console.error('Profile fetch error:', error);
-            if (error.response && error.response.status === 401) {
-                localStorage.removeItem('user');
-                navigate('/login');
-                toast.error('Session expired');
-            } else {
-                toast.error('Failed to load profile');
-            }
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleChange = (e) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value
-        });
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        try {
-            const storedUser = JSON.parse(localStorage.getItem('user'));
-            const config = {
-                headers: {
-                    Authorization: `Bearer ${storedUser.token}`,
-                    'Content-Type': 'application/json'
-                },
-            };
-
-            const response = await axios.put('/api/auth/profile', formData, config);
-            toast.success(response.data.message || 'Profile updated successfully!');
-            setEditing(false);
-            fetchProfile();
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Update failed');
-        }
-    };
-
-    if (loading) {
-        return (
-            <div className="container" style={{ paddingTop: '5rem' }}>
-                <Loader message="Loading Profile..." />
-            </div>
-        );
+  const fetchProfile = async () => {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      if (!storedUser?.token) {
+        navigate('/login');
+        return;
+      }
+      const { data } = await axios.get('/api/auth/profile', {
+        headers: { Authorization: `Bearer ${storedUser.token}` }
+      });
+      setUser(data);
+      setFormData({
+        username: data.username || '',
+        email: data.email || '',
+        biography: data.biography || ''
+      });
+    } catch (error) {
+      if (error.response?.status === 401) {
+        localStorage.removeItem('user');
+        navigate('/login');
+      } else {
+        toast.error('Failed to load profile.');
+      }
+    } finally {
+      setLoading(false);
     }
+  };
 
-    if (!user) return null;
+  useEffect(() => {
+    fetchProfile();
+  }, []);
 
-    return (
-        <div className="container animate-fade-in" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-            <h1 className="gradient-text" style={{ fontSize: '2.5rem', marginBottom: '2rem' }}>
-                👤 HUNTER PROFILE
-            </h1>
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      const res = await axios.put('/api/auth/profile', formData, {
+        headers: { Authorization: `Bearer ${storedUser.token}`, 'Content-Type': 'application/json' }
+      });
+      toast.success(res.data.message || 'Profile updated!');
+      setEditing(false);
+      fetchProfile();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Update failed.');
+    }
+  };
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
-                {/* Profile Info Card */}
-                <div className="card">
-                    <h3 style={{ borderBottom: '2px solid var(--primary)', paddingBottom: '0.5rem', marginBottom: '1.5rem' }}>
-                        📋 Basic Information
-                    </h3>
+  const handleDeleteAccount = async () => {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      await axios.delete('/api/auth/account', {
+        headers: { Authorization: `Bearer ${storedUser.token}` }
+      });
+      localStorage.removeItem('user');
+      toast.success('Account deleted.');
+      navigate('/register');
+    } catch {
+      toast.error('Failed to delete account.');
+    }
+  };
 
-                    {editing ? (
-                        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            <div>
-                                <label className="form-label">Hunter Name</label>
-                                <input
-                                    type="text"
-                                    name="username"
-                                    value={formData.username}
-                                    onChange={handleChange}
-                                    className="form-input"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="form-label">Email</label>
-                                <input
-                                    type="email"
-                                    name="email"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    className="form-input"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="form-label">Biography</label>
-                                <textarea
-                                    name="biography"
-                                    value={formData.biography}
-                                    onChange={handleChange}
-                                    className="form-input"
-                                    rows="4"
-                                    placeholder="Tell us about yourself..."
-                                />
-                            </div>
-                            <div style={{ display: 'flex', gap: '1rem' }}>
-                                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-                                    Save Changes
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setEditing(false)}
-                                    className="btn btn-outline"
-                                    style={{ flex: 1 }}
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-                        </form>
-                    ) : (
-                        <div>
-                            <div style={{ marginBottom: '1.5rem' }}>
-                                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
-                                    Hunter Name
-                                </p>
-                                <p style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--text-light)' }}>
-                                    {user.username}
-                                </p>
-                            </div>
-                            <div style={{ marginBottom: '1.5rem' }}>
-                                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
-                                    Email
-                                </p>
-                                <p style={{ fontSize: '1.1rem', color: 'var(--text-light)' }}>
-                                    {user.email}
-                                </p>
-                            </div>
-                            <div style={{ marginBottom: '1.5rem' }}>
-                                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
-                                    Biography
-                                </p>
-                                <p style={{ fontSize: '1rem', color: 'var(--text-light)' }}>
-                                    {user.biography || 'No biography set'}
-                                </p>
-                            </div>
-                            <button
-                                onClick={() => setEditing(true)}
-                                className="btn btn-primary"
-                                style={{ width: '100%' }}
-                            >
-                                Edit Profile
-                            </button>
-                        </div>
-                    )}
-                </div>
+  if (loading || !user) {
+    return <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px', color: '#94a3b8' }}>Loading Hunter Profile...</div>;
+  }
 
-                {/* Stats Card */}
-                <div className="card">
-                    <h3 style={{ borderBottom: '2px solid var(--secondary)', paddingBottom: '0.5rem', marginBottom: '1.5rem' }}>
-                        ⚡ Hunter Stats
-                    </h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '8px' }}>
-                            <span>Level</span>
-                            <strong style={{ fontSize: '1.3rem', color: 'var(--primary)' }}>{user.level}</strong>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '8px' }}>
-                            <span>Rank</span>
-                            <strong style={{ fontSize: '1.3rem', color: 'var(--secondary)' }}>{user.rank}</strong>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: 'rgba(139, 92, 246, 0.1)', borderRadius: '8px' }}>
-                            <span>Class</span>
-                            <strong style={{ fontSize: '1.1rem', color: '#a855f7' }}>{user.jobClass}</strong>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '8px' }}>
-                            <span>Title</span>
-                            <strong style={{ fontSize: '1rem', color: '#3b82f6' }}>{user.title}</strong>
-                        </div>
-                    </div>
-                </div>
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ maxWidth: '1240px', margin: '0 auto', padding: '24px 20px 80px' }}
+    >
+      <PageHeader
+        eyebrow="HUNTER DOSSIER"
+        title={user.username}
+        subtitle={`${user.rank}-Rank • Level ${user.level} • ${user.activeTitle || 'Novice Hunter'}`}
+        action={
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <FullstopButton size="sm" variant="ghost" onClick={() => setEditing((v) => !v)}>
+              {editing ? 'Cancel Edit' : 'Edit Profile'}
+            </FullstopButton>
+            <FullstopButton size="sm" variant="crimson" onClick={() => setShowDeleteModal(true)}>
+              Delete Account
+            </FullstopButton>
+          </div>
+        }
+      />
 
-                {/* Account Info Card */}
-                <div className="card">
-                    <h3 style={{ borderBottom: '2px solid #8b5cf6', paddingBottom: '0.5rem', marginBottom: '1.5rem' }}>
-                        🔐 Account Details
-                    </h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        <div>
-                            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Role</p>
-                            <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--text-light)', textTransform: 'uppercase' }}>
-                                {user.role}
-                            </p>
-                        </div>
-                        <div>
-                            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Member Since</p>
-                            <p style={{ fontSize: '1rem', color: 'var(--text-light)' }}>
-                                {new Date(user.createdAt).toLocaleDateString('en-US', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric'
-                                })}
-                            </p>
-                        </div>
-                        <div>
-                            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Last Login</p>
-                            <p style={{ fontSize: '1rem', color: 'var(--text-light)' }}>
-                                {new Date(user.lastLogin).toLocaleDateString('en-US', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric'
-                                })}
-                            </p>
-                        </div>
-                    </div>
-                </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginBottom: '22px' }}>
+        <Drift intensity={0.9}>
+          <div style={{ padding: '24px' }}>
+            <div style={{ fontSize: '0.7rem', letterSpacing: '0.14em', color: '#94a3b8' }}>RANK BADGE</div>
+            <div data-drift-ledge style={{ fontSize: '2.4rem', fontWeight: 800, marginTop: '6px', display: 'inline-block' }}>
+              {user.rank}-RANK
             </div>
-
-            {/* Danger Zone */}
-            <div className="card" style={{ marginTop: '2rem', borderColor: '#ef4444' }}>
-                <h3 style={{ borderBottom: '2px solid #ef4444', paddingBottom: '0.5rem', marginBottom: '1.5rem', color: '#ef4444' }}>
-                    ⚠️ Danger Zone
-                </h3>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-                    <div>
-                        <h4 style={{ marginBottom: '0.5rem' }}>Delete Account</h4>
-                        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                            Once you delete your account, there is no going back.
-                        </p>
-                    </div>
-                    <button
-                        className="btn"
-                        style={{
-                            background: '#ef4444',
-                            border: '1px solid #dc2626',
-                            color: 'white'
-                        }}
-                        onClick={() => toast.warning('Feature not implemented yet')}
-                    >
-                        Delete Account
-                    </button>
-                </div>
+            <div style={{ fontSize: '0.9rem', color: '#cbd5e1', marginTop: '8px' }}>
+              Class: <strong>{user.jobClass}</strong> • Streak: <strong>{user.questStreak || 0} days</strong>
             </div>
+            <p style={{ fontSize: '0.84rem', color: '#94a3b8', marginTop: '10px' }}>
+              {user.biography || 'No hunter biography added yet.'}
+            </p>
+          </div>
+        </Drift>
+
+        <RimeSurface
+          frostDensity={0.55}
+          style={{
+            padding: '24px',
+            borderRadius: '18px',
+            background: 'rgba(14,18,26,0.9)',
+            border: '1px solid rgba(255,255,255,0.09)'
+          }}
+        >
+          {editing ? (
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <input
+                type="text"
+                value={formData.username}
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                placeholder="Username"
+                style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+              />
+              <input
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="Email"
+                style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+              />
+              <textarea
+                rows={3}
+                value={formData.biography}
+                onChange={(e) => setFormData({ ...formData, biography: e.target.value })}
+                placeholder="Biography"
+                style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+              />
+              <FullstopButton type="submit" variant="light">Save Profile</FullstopButton>
+            </form>
+          ) : (
+            <div>
+              <div style={{ fontSize: '0.72rem', letterSpacing: '0.12em', color: '#94a3b8', marginBottom: '12px' }}>
+                CORE ATTRIBUTES
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                {[
+                  ['STR', user.stats?.strength ?? 10],
+                  ['AGI', user.stats?.agility ?? 10],
+                  ['INT', user.stats?.intelligence ?? 10],
+                  ['VIT', user.stats?.vitality ?? 10],
+                  ['PER', user.stats?.perception ?? 10],
+                  ['LCK', user.stats?.luck ?? 1]
+                ].map(([k, v]) => (
+                  <div key={k} style={{ padding: '10px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                    <div style={{ fontSize: '0.68rem', color: '#64748b' }}>{k}</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#f8fafc' }}>{v}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </RimeSurface>
+      </div>
+
+      <CharacterTimelineWidget />
+
+      {showDeleteModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.82)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div style={{ maxWidth: '420px', width: '100%', padding: '24px', borderRadius: '16px', background: '#111622', border: '1px solid rgba(239,68,68,0.45)' }}>
+            <h3 style={{ margin: '0 0 8px' }}>Delete Hunter Account?</h3>
+            <p style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '18px' }}>
+              This permanently removes your user account and activity logs. This cannot be undone.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <FullstopButton size="sm" variant="ghost" onClick={() => setShowDeleteModal(false)}>Cancel</FullstopButton>
+              <FullstopButton size="sm" variant="crimson" onClick={handleDeleteAccount}>Delete Permanently</FullstopButton>
+            </div>
+          </div>
         </div>
-    );
+      )}
+    </motion.div>
+  );
 };
 
 export default ProfilePage;

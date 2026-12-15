@@ -1,321 +1,206 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
+import PageHeader from '../components/design/PageHeader';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import { pageTransitionVariants } from '../motion/motionConfig';
+
+const DURATIONS = [7, 14, 21, 30, 60, 90];
 
 const CreateChallengePage = () => {
-    const navigate = useNavigate();
-    const [formData, setFormData] = useState({
-        challengeName: '',
-        description: '',
-        duration: 21,
-        startDate: new Date().toISOString().split('T')[0],
-        category: 'custom',
-        strictMode: false,
-        graceDays: 0,
-        linkedHabits: []
-    });
-    const [habits, setHabits] = useState([]);
-    const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    challengeName: '',
+    description: '',
+    duration: 21,
+    startDate: new Date().toISOString().split('T')[0],
+    category: 'custom',
+    strictMode: false,
+    graceDays: 0,
+    linkedHabits: []
+  });
+  const [habits, setHabits] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        fetchHabits();
-    }, []);
-
+  useEffect(() => {
     const fetchHabits = async () => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            const { data } = await axios.get('/api/habits', config);
-            setHabits(data);
-        } catch (error) {
-            console.error('Failed to fetch habits:', error);
-        }
+      try {
+        const user = JSON.parse(localStorage.getItem('user'));
+        const { data } = await axios.get('/api/habits', { headers: { Authorization: `Bearer ${user?.token}` } });
+        setHabits(Array.isArray(data) ? data : []);
+      } catch {
+        // ignore
+      }
     };
+    fetchHabits();
+  }, []);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.challengeName.trim()) return toast.error('Please enter a challenge name.');
+    setLoading(true);
+    try {
+      const user = JSON.parse(localStorage.getItem('user'));
+      await axios.post('/api/challenges', formData, { headers: { Authorization: `Bearer ${user?.token}` } });
+      toast.success('Challenge created!');
+      navigate('/challenges');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to create challenge.');
+      setLoading(false);
+    }
+  };
 
-        if (!formData.challengeName.trim()) {
-            toast.error('Please enter a challenge name');
-            return;
-        }
+  const toggleHabit = (id) => {
+    setFormData((prev) => ({
+      ...prev,
+      linkedHabits: prev.linkedHabits.includes(id)
+        ? prev.linkedHabits.filter((h) => h !== id)
+        : [...prev.linkedHabits, id]
+    }));
+  };
 
-        setLoading(true);
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ maxWidth: '860px', margin: '0 auto', padding: '24px 20px 80px' }}
+    >
+      <PageHeader
+        eyebrow="DISCIPLINE CONTRACT"
+        title="Create New Challenge"
+        subtitle="Commit to a time-bound discipline protocol with linked habits and strict tracking."
+      />
 
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
+      <RimeSurface
+        frostDensity={0.5}
+        style={{
+          padding: '26px',
+          borderRadius: '20px',
+          background: 'rgba(14,18,26,0.9)',
+          border: '1px solid rgba(255,255,255,0.09)'
+        }}
+      >
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '5px' }}>Challenge Name</label>
+            <input
+              type="text"
+              required
+              value={formData.challengeName}
+              onChange={(e) => setFormData({ ...formData, challengeName: e.target.value })}
+              placeholder="e.g., 30-Day Dawn Training"
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+            />
+          </div>
 
-            await axios.post('/api/challenges', formData, config);
+          <div>
+            <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '5px' }}>Description</label>
+            <textarea
+              rows={3}
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Define your rules and victory criteria..."
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+            />
+          </div>
 
-            toast.success('Challenge created successfully!');
-            navigate('/challenges');
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Failed to create challenge');
-            setLoading(false);
-        }
-    };
-
-    const toggleHabit = (habitId) => {
-        setFormData(prev => ({
-            ...prev,
-            linkedHabits: prev.linkedHabits.includes(habitId)
-                ? prev.linkedHabits.filter(id => id !== habitId)
-                : [...prev.linkedHabits, habitId]
-        }));
-    };
-
-    const durationOptions = [
-        { value: 7, label: '7 Days', subtitle: 'Beginner' },
-        { value: 14, label: '14 Days', subtitle: 'Starter' },
-        { value: 21, label: '21 Days', subtitle: 'Habit Formation' },
-        { value: 30, label: '30 Days', subtitle: 'Standard' },
-        { value: 60, label: '60 Days', subtitle: 'Advanced' },
-        { value: 90, label: '90 Days', subtitle: 'Elite Challenge' }
-    ];
-
-    return (
-        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem', maxWidth: '800px' }}>
-            <div style={{ marginBottom: '2rem' }}>
-                <h1 className="gradient-text">Create New Challenge</h1>
-                <p style={{ color: '#64748b', marginTop: '0.5rem' }}>
-                    Commit to a time-bound discipline challenge
-                </p>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '6px' }}>Duration</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {DURATIONS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, duration: d })}
+                  style={{
+                    padding: '7px 14px',
+                    borderRadius: '8px',
+                    border: `1px solid ${formData.duration === d ? '#f59e0b' : 'rgba(255,255,255,0.12)'}`,
+                    background: formData.duration === d ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.03)',
+                    color: formData.duration === d ? '#fbbf24' : '#cbd5e1',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {d} Days
+                </button>
+              ))}
             </div>
+          </div>
 
-            <form onSubmit={handleSubmit} className="card">
-                {/* Challenge Name */}
-                <div style={{ marginBottom: '1.5rem' }}>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                        Challenge Name *
-                    </label>
-                    <input
-                        type="text"
-                        value={formData.challengeName}
-                        onChange={(e) => setFormData({ ...formData, challengeName: e.target.value })}
-                        placeholder="e.g., No Phone After 10 PM"
-                        style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            background: '#0f172a',
-                            border: '1px solid #334155',
-                            borderRadius: '0.5rem',
-                            color: 'white',
-                            fontSize: '1rem'
-                        }}
-                        required
-                    />
-                </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '5px' }}>Category</label>
+              <select
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+              >
+                <option value="fitness">Fitness</option>
+                <option value="study">Study</option>
+                <option value="mental">Mental</option>
+                <option value="sleep">Sleep</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '5px' }}>Start Date</label>
+              <input
+                type="date"
+                value={formData.startDate}
+                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+              />
+            </div>
+          </div>
 
-                {/* Description */}
-                <div style={{ marginBottom: '1.5rem' }}>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                        Description (Optional)
-                    </label>
-                    <textarea
-                        value={formData.description}
-                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        placeholder="Why are you doing this challenge?"
-                        rows="3"
-                        style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            background: '#0f172a',
-                            border: '1px solid #334155',
-                            borderRadius: '0.5rem',
-                            color: 'white',
-                            fontSize: '1rem',
-                            resize: 'vertical'
-                        }}
-                    />
-                </div>
-
-                {/* Category */}
-                <div style={{ marginBottom: '1.5rem' }}>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                        Category
-                    </label>
-                    <select
-                        value={formData.category}
-                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                        style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            background: '#0f172a',
-                            border: '1px solid #334155',
-                            borderRadius: '0.5rem',
-                            color: 'white',
-                            fontSize: '1rem'
-                        }}
-                    >
-                        <option value="fitness">💪 Fitness</option>
-                        <option value="study">📚 Study</option>
-                        <option value="mental">🧠 Mental</option>
-                        <option value="sleep">😴 Sleep</option>
-                        <option value="custom">🎯 Custom</option>
-                    </select>
-                </div>
-
-                {/* Duration Selection */}
-                <div style={{ marginBottom: '1.5rem' }}>
-                    <label style={{ display: 'block', marginBottom: '0.75rem', fontWeight: '500' }}>
-                        Duration *
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.75rem' }}>
-                        {durationOptions.map((option) => (
-                            <div
-                                key={option.value}
-                                onClick={() => setFormData({ ...formData, duration: option.value })}
-                                style={{
-                                    padding: '1rem',
-                                    background: formData.duration === option.value ? 'linear-gradient(135deg, var(--primary), var(--secondary))' : '#0f172a',
-                                    border: `2px solid ${formData.duration === option.value ? 'var(--primary)' : '#334155'}`,
-                                    borderRadius: '0.5rem',
-                                    textAlign: 'center',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s ease'
-                                }}
-                            >
-                                <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>{option.label}</div>
-                                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-                                    {option.subtitle}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Start Date */}
-                <div style={{ marginBottom: '1.5rem' }}>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                        Start Date
-                    </label>
-                    <input
-                        type="date"
-                        value={formData.startDate}
-                        onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                        min={new Date().toISOString().split('T')[0]}
-                        style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            background: '#0f172a',
-                            border: '1px solid #334155',
-                            borderRadius: '0.5rem',
-                            color: 'white',
-                            fontSize: '1rem'
-                        }}
-                    />
-                </div>
-
-                {/* Strict Mode */}
-                <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#0f172a', borderRadius: '0.5rem' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-                        <input
-                            type="checkbox"
-                            checked={formData.strictMode}
-                            onChange={(e) => setFormData({ ...formData, strictMode: e.target.checked })}
-                            style={{ marginRight: '0.75rem', width: '20px', height: '20px', cursor: 'pointer' }}
-                        />
-                        <div>
-                            <div style={{ fontWeight: '500' }}>Strict Mode</div>
-                            <div style={{ fontSize: '0.875rem', color: '#64748b', marginTop: '0.25rem' }}>
-                                Missing a day will reset your streak to zero
-                            </div>
-                        </div>
-                    </label>
-                </div>
-
-                {/* Grace Days */}
-                <div style={{ marginBottom: '1.5rem' }}>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                        Grace Days (0-3)
-                    </label>
-                    <input
-                        type="number"
-                        value={formData.graceDays}
-                        onChange={(e) => setFormData({ ...formData, graceDays: Math.min(3, Math.max(0, parseInt(e.target.value) || 0)) })}
-                        min="0"
-                        max="3"
-                        style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            background: '#0f172a',
-                            border: '1px solid #334155',
-                            borderRadius: '0.5rem',
-                            color: 'white',
-                            fontSize: '1rem'
-                        }}
-                    />
-                    <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-                        Number of days you can miss before the challenge fails
-                    </p>
-                </div>
-
-                {/* Link Habits */}
-                {habits.length > 0 && (
-                    <div style={{ marginBottom: '1.5rem' }}>
-                        <label style={{ display: 'block', marginBottom: '0.75rem', fontWeight: '500' }}>
-                            Link Habits (Optional)
-                        </label>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                            {habits.map((habit) => (
-                                <label
-                                    key={habit._id}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        padding: '0.75rem',
-                                        background: formData.linkedHabits.includes(habit._id) ? '#1e40af20' : '#0f172a',
-                                        border: `1px solid ${formData.linkedHabits.includes(habit._id) ? 'var(--primary)' : '#334155'}`,
-                                        borderRadius: '0.5rem',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.linkedHabits.includes(habit._id)}
-                                        onChange={() => toggleHabit(habit._id)}
-                                        style={{ marginRight: '0.75rem', width: '18px', height: '18px', cursor: 'pointer' }}
-                                    />
-                                    <div>
-                                        <div>{habit.name}</div>
-                                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                                            {habit.type} • {habit.difficulty}
-                                        </div>
-                                    </div>
-                                </label>
-                            ))}
-                        </div>
-                        <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-                            Completing these habits will auto-check-in this challenge
-                        </p>
-                    </div>
-                )}
-
-                {/* Submit */}
-                <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
+          {habits.length > 0 && (
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '6px' }}>Link Existing Habits</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {habits.map((h) => {
+                  const selected = formData.linkedHabits.includes(h._id);
+                  return (
                     <button
-                        type="button"
-                        onClick={() => navigate('/challenges')}
-                        className="btn btn-outline"
-                        style={{ flex: 1 }}
+                      key={h._id}
+                      type="button"
+                      onClick={() => toggleHabit(h._id)}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '999px',
+                        border: `1px solid ${selected ? '#38bdf8' : 'rgba(255,255,255,0.12)'}`,
+                        background: selected ? 'rgba(56,189,248,0.18)' : 'transparent',
+                        color: '#e2e8f0',
+                        fontSize: '0.76rem',
+                        cursor: 'pointer'
+                      }}
                     >
-                        Cancel
+                      {h.name}
                     </button>
-                    <button
-                        type="submit"
-                        className="btn btn-primary"
-                        disabled={loading}
-                        style={{ flex: 1 }}
-                    >
-                        {loading ? 'Creating...' : 'Start Challenge'}
-                    </button>
-                </div>
-            </form>
-        </div>
-    );
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
+            <FullstopButton variant="ghost" onClick={() => navigate('/challenges')}>
+              Cancel
+            </FullstopButton>
+            <FullstopButton type="submit" variant="light" loading={loading}>
+              {loading ? 'Launching...' : 'Launch Challenge'}
+            </FullstopButton>
+          </div>
+        </form>
+      </RimeSurface>
+    </motion.div>
+  );
 };
 
 export default CreateChallengePage;

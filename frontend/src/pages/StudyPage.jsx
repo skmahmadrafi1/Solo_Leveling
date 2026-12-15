@@ -1,413 +1,372 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
+import { BookOpen, Play, Square, Trash2 } from 'lucide-react';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import PageHeader from '../components/design/PageHeader';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import Selvedge from '../components/scrolltide/Selvedge';
+import FocusBlinds from '../components/scrolltide/FocusBlinds';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import { pageTransitionVariants, triggerRPGEvent } from '../motion/motionConfig';
 
 const StudyPage = () => {
-    const [stats, setStats] = useState(null);
-    const [sessions, setSessions] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [formData, setFormData] = useState({
-        title: '',
-        subject: 'DSA',
-        topic: '',
-        durationMinutes: 60,
-        notes: ''
-    });
+  const [stats, setStats] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [dateRange, setDateRange] = useState({ startDate: null, endDate: null });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-    // Timer state (optional feature)
-    const [timerActive, setTimerActive] = useState(false);
-    const [elapsedTime, setElapsedTime] = useState(0);
+  const [formData, setFormData] = useState({
+    title: '',
+    subject: 'DSA',
+    topic: '',
+    durationMinutes: 60,
+    notes: ''
+  });
 
-    useEffect(() => {
-        fetchStats();
-        fetchSessions();
-    }, []);
+  // Focus Blinds integrated deep-focus timer
+  const [focusBlindsOn, setFocusBlindsOn] = useState(false);
+  const [timerActive, setTimerActive] = useState(false);
+  const [elapsedTime, setElapsedTime] = useState(0);
 
-    useEffect(() => {
-        let interval;
-        if (timerActive) {
-            interval = setInterval(() => {
-                setElapsedTime((prev) => prev + 1);
-            }, 1000);
-        } else {
-            clearInterval(interval);
-        }
-        return () => clearInterval(interval);
-    }, [timerActive]);
+  const getAuth = () => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    return { headers: { Authorization: `Bearer ${user?.token}` } };
+  };
 
-    const fetchStats = async () => {
+  const fetchStats = async () => {
+    try {
+      const { data } = await axios.get('/api/study/stats', getAuth());
+      setStats(data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const fetchSessions = async () => {
+    try {
+      const { data } = await axios.get('/api/study/sessions', getAuth());
+      setSessions(Array.isArray(data) ? data : []);
+    } catch {
+      toast.error('Failed to load study sessions.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStats();
+    fetchSessions();
+  }, []);
+
+  useEffect(() => {
+    if (!timerActive && !focusBlindsOn) return;
+    const id = setInterval(() => setElapsedTime((prev) => prev + 1), 1000);
+    return () => clearInterval(id);
+  }, [timerActive, focusBlindsOn]);
+
+  const handleToggleBlinds = async (next) => {
+    setFocusBlindsOn(next);
+    if (next) {
+      setTimerActive(true);
+      toast.info('Blinds closed — Deep Focus timer started.');
+    } else {
+      setTimerActive(false);
+      const mins = Math.floor(elapsedTime / 60);
+      if (mins >= 1) {
         try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-            const { data } = await axios.get('/api/study/stats', config);
-            setStats(data);
-        } catch (error) {
-            console.error('Failed to fetch stats:', error);
-        }
-    };
-
-    const fetchSessions = async () => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-            const { data } = await axios.get('/api/study/sessions', config);
-            setSessions(data);
-            setLoading(false);
-        } catch (error) {
-            console.error('Failed to fetch sessions:', error);
-            toast.error('Failed to load sessions');
-            setLoading(false);
-        }
-    };
-
-    const toggleTimer = () => {
-        if (!timerActive) {
-            setTimerActive(true);
-        } else {
-            setTimerActive(false);
-            const minutes = Math.floor(elapsedTime / 60);
-            if (minutes > 0) {
-                setFormData({ ...formData, durationMinutes: minutes });
-                toast.info(`Timer stopped. ${minutes} minutes recorded. Fill in details and save.`);
-            } else {
-                toast.info("Session too short to record.");
-            }
-            setElapsedTime(0);
-        }
-    };
-
-    const formatTime = (seconds) => {
-        const h = Math.floor(seconds / 3600);
-        const m = Math.floor((seconds % 3600) / 60);
-        const s = seconds % 60;
-        return `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        // Validation
-        if (!formData.title.trim()) {
-            toast.error('Please enter a session title');
-            return;
-        }
-        if (!formData.subject) {
-            toast.error('Please select a subject');
-            return;
-        }
-        if (!formData.durationMinutes || formData.durationMinutes <= 0) {
-            toast.error('Duration must be greater than 0');
-            return;
-        }
-
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            const { data } = await axios.post('/api/study/sessions', formData, config);
-
-            toast.success('Study session logged! XP Gained.');
-
-            // Reset form
-            setFormData({
-                title: '',
-                subject: 'DSA',
-                topic: '',
-                durationMinutes: 60,
-                notes: ''
+          const res = await axios.post('/api/auth/focus-session', { durationMinutes: mins, title: 'Focus Blinds Deep Work' }, getAuth());
+          toast.success(res.data?.message || `Focus session (${mins}m) recorded!`);
+          if (res.data?.progression?.xpAwarded) {
+            triggerRPGEvent({
+              type: res.data.progression.leveledUp ? 'level_up' : 'quest_complete',
+              title: res.data.progression.leveledUp ? 'LEVEL UP!' : 'DEEP FOCUS COMPLETE',
+              subtitle: `${mins} minutes recorded`,
+              xp: res.data.progression.xpAwarded
             });
-
-            // Refresh data
-            fetchStats();
-            fetchSessions();
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Failed to log session');
+          }
+          fetchStats();
+          fetchSessions();
+        } catch {
+          toast.error('Failed to save focus session.');
         }
-    };
+      } else {
+        setFormData((f) => ({ ...f, durationMinutes: Math.max(15, f.durationMinutes) }));
+      }
+      setElapsedTime(0);
+    }
+  };
 
-    const handleDelete = async (sessionId) => {
-        if (!window.confirm('Are you sure you want to delete this session?')) {
-            return;
-        }
+  const toggleManualTimer = () => {
+    if (!timerActive) {
+      setTimerActive(true);
+    } else {
+      setTimerActive(false);
+      const mins = Math.floor(elapsedTime / 60);
+      if (mins > 0) {
+        setFormData((f) => ({ ...f, durationMinutes: mins }));
+        toast.info(`Timer stopped (${mins}m loaded into form).`);
+      } else {
+        toast.info('Timer stopped (< 1m).');
+      }
+      setElapsedTime(0);
+    }
+  };
 
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.title.trim()) return toast.error('Please enter a session title.');
+    if (!formData.durationMinutes || Number(formData.durationMinutes) <= 0) return toast.error('Duration must be greater than 0.');
 
-            await axios.delete(`/api/study/sessions/${sessionId}`, config);
-
-            toast.success('Session deleted');
-
-            // Update UI immediately (filter out deleted session)
-            setSessions(sessions.filter(session => session._id !== sessionId));
-
-            // Refresh stats
-            fetchStats();
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Failed to delete session');
-        }
-    };
-
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
+    setSubmitting(true);
+    try {
+      const { data } = await axios.post('/api/study/sessions', { ...formData, durationMinutes: Number(formData.durationMinutes) }, getAuth());
+      toast.success(data?.message || 'Study session logged!');
+      if (data?.progression?.xpAwarded) {
+        triggerRPGEvent({
+          type: data.progression.leveledUp ? 'level_up' : 'quest_complete',
+          title: data.progression.leveledUp ? 'LEVEL UP!' : 'STUDY LOGGED',
+          subtitle: `${formData.title} (${formData.durationMinutes}m)`,
+          xp: data.progression.xpAwarded
         });
-    };
+      }
+      setFormData({ title: '', subject: 'DSA', topic: '', durationMinutes: 60, notes: '' });
+      fetchStats();
+      fetchSessions();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to log session.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    return (
-        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-            <h1 className="gradient-text">📚 Study Leveling</h1>
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`/api/study/sessions/${id}`, getAuth());
+      toast.success('Session removed.');
+      setSessions((prev) => prev.filter((s) => s._id !== id));
+      fetchStats();
+    } catch {
+      toast.error('Failed to delete session.');
+    }
+  };
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem', marginTop: '2rem' }}>
+  const filteredSessions = useMemo(() => {
+    if (!dateRange.startDate && !dateRange.endDate) return sessions;
+    return sessions.filter((s) => {
+      const d = new Date(s.createdAt || s.date);
+      if (dateRange.startDate && d < dateRange.startDate) return false;
+      if (dateRange.endDate) {
+        const end = new Date(dateRange.endDate);
+        end.setHours(23, 59, 59, 999);
+        if (d > end) return false;
+      }
+      return true;
+    });
+  }, [sessions, dateRange]);
 
-                {/* Timer Section */}
-                <div className="card" style={{ textAlign: 'center' }}>
-                    <h3>⏱️ Focus Timer</h3>
-                    <div style={{ fontSize: '3.5rem', fontWeight: 'bold', margin: '2rem 0', fontFamily: 'monospace', color: timerActive ? 'var(--primary)' : 'inherit' }}>
-                        {formatTime(elapsedTime)}
+  const subjectChart = useMemo(() => {
+    const dist = stats?.subjectDistribution || {};
+    return Object.entries(dist).map(([subject, mins]) => ({
+      subject,
+      hours: Number((mins / 60).toFixed(1))
+    }));
+  }, [stats]);
+
+  const formatTimer = (sec) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{
+        maxWidth: '1320px',
+        margin: '0 auto',
+        padding: '24px 20px 80px',
+        transition: 'filter 0.5s ease'
+      }}
+    >
+      <PageHeader
+        eyebrow="KNOWLEDGE CHAMBER"
+        title="Study & Deep Focus"
+        subtitle="Engage Focus Blinds for distraction-free deep work, track study sessions, and inspect Selvedge history ranges."
+        action={<Selvedge startDate={dateRange.startDate} endDate={dateRange.endDate} onChange={setDateRange} placeholder="Filter study dates" />}
+      />
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', alignItems: 'start' }}>
+        {/* FOCUS BLINDS + LOG FORM */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ borderRadius: '18px', border: '1px solid rgba(255,255,255,0.09)', overflow: 'hidden' }}>
+            <FocusBlinds
+              enabled={focusBlindsOn}
+              onToggle={handleToggleBlinds}
+              heldNotifications={0}
+              elapsedSeconds={elapsedTime}
+            />
+          </div>
+
+          <RimeSurface
+            frostDensity={0.5}
+            style={{
+              padding: '22px',
+              borderRadius: '18px',
+              background: 'rgba(14,18,26,0.9)',
+              border: '1px solid rgba(255,255,255,0.09)',
+              opacity: focusBlindsOn ? 0.55 : 1,
+              transition: 'opacity 0.45s ease'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <BookOpen size={17} style={{ color: '#38bdf8' }} />
+                <h2 style={{ fontSize: '1.08rem', margin: 0 }}>Log Study Session</h2>
+              </div>
+              <button
+                type="button"
+                onClick={toggleManualTimer}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '5px 10px',
+                  borderRadius: '8px',
+                  background: timerActive ? 'rgba(239,68,68,0.18)' : 'rgba(56,189,248,0.14)',
+                  border: `1px solid ${timerActive ? '#ef4444' : '#38bdf8'}`,
+                  color: '#f8fafc',
+                  fontSize: '0.76rem',
+                  cursor: 'pointer',
+                  fontVariantNumeric: 'tabular-nums'
+                }}
+              >
+                {timerActive ? <Square size={12} /> : <Play size={12} />}
+                <span>{timerActive ? formatTimer(elapsedTime) : 'Start Timer'}</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <input
+                type="text"
+                placeholder="Session Title (e.g., Dynamic Programming)"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                required
+                style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <select
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+                >
+                  {['DSA', 'System Design', 'Web Development', 'Mathematics', 'AI/ML', 'CS Core', 'Other'].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min="1"
+                  max="480"
+                  value={formData.durationMinutes}
+                  onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
+                  placeholder="Minutes"
+                  style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+                />
+              </div>
+              <textarea
+                rows={2}
+                placeholder="Key takeaways or notes..."
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+              />
+              <FullstopButton type="submit" variant="light" loading={submitting} style={{ width: '100%' }}>
+                {submitting ? 'Saving...' : 'Save Study Session'}
+              </FullstopButton>
+            </form>
+          </RimeSurface>
+        </div>
+
+        {/* TELEMETRY & SESSION HISTORY */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', opacity: focusBlindsOn ? 0.35 : 1, transition: 'opacity 0.5s ease' }}>
+          <div style={{ padding: '20px', borderRadius: '18px', background: 'rgba(14,18,26,0.9)', border: '1px solid rgba(255,255,255,0.09)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
+              <div style={{ fontSize: '0.75rem', letterSpacing: '0.1em', color: '#94a3b8' }}>SUBJECT DISTRIBUTION</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#38bdf8' }}>
+                {stats ? (stats.totalMinutes / 60).toFixed(1) : '0.0'} hrs total
+              </div>
+            </div>
+            {subjectChart.length > 0 ? (
+              <div style={{ height: '160px' }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={subjectChart}>
+                    <XAxis dataKey="subject" stroke="#64748b" fontSize={11} />
+                    <YAxis stroke="#64748b" fontSize={11} />
+                    <Tooltip contentStyle={{ background: '#0d1118', border: '1px solid rgba(255,255,255,0.12)' }} />
+                    <Bar dataKey="hours" fill="#38bdf8" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div style={{ padding: '24px 0', textAlign: 'center', color: '#64748b', fontSize: '0.84rem' }}>No subject hours logged yet.</div>
+            )}
+          </div>
+
+          <div style={{ padding: '20px', borderRadius: '18px', background: 'rgba(14,18,26,0.9)', border: '1px solid rgba(255,255,255,0.09)' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '12px' }}>
+              STUDY HISTORY ({filteredSessions.length})
+            </div>
+            {loading ? (
+              <div style={{ color: '#64748b' }}>Loading sessions...</div>
+            ) : filteredSessions.length === 0 ? (
+              <div style={{ color: '#64748b', fontSize: '0.85rem' }}>No sessions found in this date range.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '340px', overflowY: 'auto' }}>
+                {filteredSessions.map((s) => (
+                  <div
+                    key={s._id}
+                    style={{
+                      padding: '11px 14px',
+                      borderRadius: '10px',
+                      background: 'rgba(255,255,255,0.03)',
+                      border: '1px solid rgba(255,255,255,0.07)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px'
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{s.title}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                        {s.subject} • {s.durationMinutes}m • {new Date(s.createdAt || s.date).toLocaleDateString()}
+                      </div>
                     </div>
                     <button
-                        className={`btn ${timerActive ? 'btn-outline' : 'btn-primary'}`}
-                        onClick={toggleTimer}
-                        style={{ width: '200px' }}
+                      type="button"
+                      aria-label="Delete study session"
+                      onClick={() => handleDelete(s._id)}
+                      style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
                     >
-                        {timerActive ? '⏸ STOP' : '▶ START FOCUS'}
+                      <Trash2 size={15} />
                     </button>
-                    {timerActive && <p style={{ marginTop: '1rem', color: '#10b981' }}>Focus Mode Active...</p>}
-                </div>
-
-                {/* Manual Log Form */}
-                <div className="card">
-                    <h3>✏️ Log Session</h3>
-                    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                                Session Title *
-                            </label>
-                            <input
-                                type="text"
-                                value={formData.title}
-                                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                placeholder="e.g., Algorithms Practice"
-                                style={{
-                                    width: '100%',
-                                    padding: '0.75rem',
-                                    background: '#0f172a',
-                                    color: 'white',
-                                    border: '1px solid #334155',
-                                    borderRadius: '0.5rem',
-                                    fontSize: '1rem'
-                                }}
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                                Subject *
-                            </label>
-                            <select
-                                value={formData.subject}
-                                onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                                style={{
-                                    width: '100%',
-                                    padding: '0.75rem',
-                                    background: '#0f172a',
-                                    color: 'white',
-                                    border: '1px solid #334155',
-                                    borderRadius: '0.5rem',
-                                    fontSize: '1rem'
-                                }}
-                                required
-                            >
-                                <option>DSA</option>
-                                <option>MERN</option>
-                                <option>Aptitude</option>
-                                <option>System Design</option>
-                                <option>Other</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                                Topic (Optional)
-                            </label>
-                            <input
-                                type="text"
-                                value={formData.topic}
-                                onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-                                placeholder="e.g., Recursion, React Hooks"
-                                style={{
-                                    width: '100%',
-                                    padding: '0.75rem',
-                                    background: '#0f172a',
-                                    color: 'white',
-                                    border: '1px solid #334155',
-                                    borderRadius: '0.5rem',
-                                    fontSize: '1rem'
-                                }}
-                            />
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                                Duration (Minutes) *
-                            </label>
-                            <input
-                                type="number"
-                                value={formData.durationMinutes}
-                                onChange={(e) => setFormData({ ...formData, durationMinutes: parseInt(e.target.value) || 0 })}
-                                min="1"
-                                style={{
-                                    width: '100%',
-                                    padding: '0.75rem',
-                                    background: '#0f172a',
-                                    color: 'white',
-                                    border: '1px solid #334155',
-                                    borderRadius: '0.5rem',
-                                    fontSize: '1rem'
-                                }}
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                                Notes (Optional)
-                            </label>
-                            <textarea
-                                value={formData.notes}
-                                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                placeholder="What did you learn?"
-                                rows="3"
-                                style={{
-                                    width: '100%',
-                                    padding: '0.75rem',
-                                    background: '#0f172a',
-                                    color: 'white',
-                                    border: '1px solid #334155',
-                                    borderRadius: '0.5rem',
-                                    fontSize: '1rem',
-                                    resize: 'vertical'
-                                }}
-                            />
-                        </div>
-
-                        <button type="submit" className="btn btn-primary" style={{ fontSize: '1rem', padding: '0.75rem' }}>
-                            💾 Log Session
-                        </button>
-                    </form>
-                </div>
-
-                {/* Stats Section */}
-                <div className="card">
-                    <h3>📊 Stats</h3>
-                    {stats && (
-                        <div>
-                            <div style={{
-                                fontSize: '2.5rem',
-                                fontWeight: 'bold',
-                                textAlign: 'center',
-                                margin: '1.5rem 0',
-                                color: 'var(--primary)'
-                            }}>
-                                {(stats.totalMinutes / 60).toFixed(1)}h
-                            </div>
-                            <p style={{ textAlign: 'center', color: '#64748b', marginTop: '-1rem' }}>Total Study Time</p>
-
-                            <div style={{ marginTop: '1.5rem' }}>
-                                <h4 style={{ marginBottom: '1rem' }}>Subject Distribution</h4>
-                                {Object.entries(stats.subjectDistribution).length > 0 ? (
-                                    Object.entries(stats.subjectDistribution).map(([subj, mins]) => (
-                                        <div key={subj} style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            padding: '0.75rem',
-                                            background: '#0f172a',
-                                            borderRadius: '0.5rem',
-                                            marginBottom: '0.5rem'
-                                        }}>
-                                            <span style={{ fontWeight: '500' }}>{subj}</span>
-                                            <span style={{ color: 'var(--secondary)' }}>{(mins / 60).toFixed(1)}h</span>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p style={{ color: '#64748b', textAlign: 'center' }}>No data yet</p>
-                                )}
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Session List */}
-            <div className="card" style={{ marginTop: '2rem' }}>
-                <h3 style={{ marginBottom: '1.5rem' }}>📝 Study Sessions</h3>
-
-                {loading ? (
-                    <p style={{ textAlign: 'center', color: '#64748b' }}>Loading sessions...</p>
-                ) : sessions.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
-                        <p style={{ fontSize: '1.1rem' }}>No study sessions logged yet</p>
-                        <p>Start by logging your first session above!</p>
-                    </div>
-                ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        {sessions.map((session) => (
-                            <div
-                                key={session._id}
-                                style={{
-                                    padding: '1.25rem',
-                                    background: '#0f172a',
-                                    borderRadius: '0.75rem',
-                                    border: '1px solid #1e293b',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'start',
-                                    gap: '1rem'
-                                }}
-                            >
-                                <div style={{ flex: 1 }}>
-                                    <h4 style={{ margin: 0, marginBottom: '0.5rem', fontSize: '1.1rem' }}>
-                                        {session.title}
-                                    </h4>
-                                    <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.875rem', color: '#94a3b8' }}>
-                                        <span>📚 {session.subject}</span>
-                                        {session.topic && <span>• {session.topic}</span>}
-                                        <span>• ⏱️ {session.durationMinutes} min</span>
-                                        <span>• 📅 {formatDate(session.createdAt)}</span>
-                                    </div>
-                                    {session.notes && (
-                                        <p style={{ margin: '0.75rem 0 0 0', color: '#64748b', fontSize: '0.875rem' }}>
-                                            {session.notes}
-                                        </p>
-                                    )}
-                                </div>
-                                <button
-                                    onClick={() => handleDelete(session._id)}
-                                    className="btn"
-                                    style={{
-                                        background: 'transparent',
-                                        border: '1px solid #ef4444',
-                                        color: '#ef4444',
-                                        padding: '0.5rem 1rem',
-                                        fontSize: '0.875rem'
-                                    }}
-                                >
-                                    🗑️ Delete
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-    );
+      </div>
+    </motion.div>
+  );
 };
 
 export default StudyPage;

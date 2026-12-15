@@ -49,11 +49,11 @@ const HunterDetailsModal = ({ hunter, onClose }) => {
 
                 {/* Level & XP */}
                 <div style={{
-                    background: 'rgba(139, 92, 246, 0.1)',
+                    background: 'rgba(56, 189, 248, 0.08)',
                     padding: '1.5rem',
                     borderRadius: '12px',
                     marginBottom: '1.5rem',
-                    border: '1px solid rgba(139, 92, 246, 0.2)'
+                    border: '1px solid rgba(56, 189, 248, 0.22)'
                 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                         <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>Level</span>
@@ -107,8 +107,8 @@ const HunterDetailsModal = ({ hunter, onClose }) => {
                                         transition: 'all 0.3s ease'
                                     }}
                                     onMouseEnter={(e) => {
-                                        e.currentTarget.style.background = 'rgba(139, 92, 246, 0.1)';
-                                        e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.3)';
+                                        e.currentTarget.style.background = 'rgba(56, 189, 248, 0.1)';
+                                        e.currentTarget.style.borderColor = 'rgba(56, 189, 248, 0.35)';
                                     }}
                                     onMouseLeave={(e) => {
                                         e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';

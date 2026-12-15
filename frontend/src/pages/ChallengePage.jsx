@@ -1,229 +1,144 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
+import { Target } from 'lucide-react';
+import PageHeader from '../components/design/PageHeader';
+import GlassTabs from '../components/scrolltide/GlassTabs';
+import Fuse from '../components/scrolltide/Fuse';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import { pageTransitionVariants } from '../motion/motionConfig';
 
 const ChallengePage = () => {
-    const navigate = useNavigate();
-    const [activeChallenges, setActiveChallenges] = useState([]);
-    const [completedChallenges, setCompletedChallenges] = useState([]);
-    const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const [challenges, setChallenges] = useState([]);
+  const [tab, setTab] = useState('active');
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        fetchChallenges();
-    }, []);
+  const getAuth = () => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    return { headers: { Authorization: `Bearer ${user?.token}` } };
+  };
 
-    const fetchChallenges = async () => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            const { data } = await axios.get('/api/challenges', config);
-
-            setActiveChallenges(data.filter(c => c.status === 'active'));
-            setCompletedChallenges(data.filter(c => c.status === 'completed'));
-            setLoading(false);
-        } catch (error) {
-            console.error(error);
-            toast.error('Failed to load challenges');
-            setLoading(false);
-        }
-    };
-
-    const handleCheckIn = async (challengeId) => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            const { data } = await axios.post(`/api/challenges/${challengeId}/check-in`, {}, config);
-
-            toast.success(data.message);
-            fetchChallenges(); // Refresh data
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Check-in failed');
-        }
-    };
-
-    const getCategoryIcon = (category) => {
-        const icons = {
-            fitness: '💪',
-            study: '📚',
-            mental: '🧠',
-            sleep: '😴',
-            custom: '🎯'
-        };
-        return icons[category] || '🎯';
-    };
-
-    const getCurrentDayNumber = (startDate) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const start = new Date(startDate);
-        start.setHours(0, 0, 0, 0);
-
-        const diffTime = today - start;
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-        return diffDays + 1;
-    };
-
-    if (loading) {
-        return <div className="container" style={{ paddingTop: '2rem' }}><h2>Loading...</h2></div>;
+  const fetchChallenges = async () => {
+    try {
+      const { data } = await axios.get('/api/challenges', getAuth());
+      setChallenges(Array.isArray(data) ? data : []);
+    } catch {
+      toast.error('Failed to load challenges.');
+    } finally {
+      setLoading(false);
     }
+  };
 
-    return (
-        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-                <h1 className="gradient-text">🎯 Discipline Challenges</h1>
-                <button
-                    className="btn btn-primary"
-                    onClick={() => navigate('/challenges/create')}
-                >
-                    + Create Challenge
-                </button>
-            </div>
+  useEffect(() => {
+    fetchChallenges();
+  }, []);
 
-            {/* Active Challenges */}
-            <section>
-                <h2 style={{ marginBottom: '1.5rem' }}>Active Challenges</h2>
-                {activeChallenges.length === 0 ? (
-                    <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-                        <p style={{ fontSize: '1.2rem', color: '#64748b' }}>No active challenges</p>
-                        <p style={{ marginTop: '0.5rem' }}>Start a new challenge to build discipline!</p>
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => navigate('/challenges/create')}
-                            style={{ marginTop: '1rem' }}
-                        >
-                            Create Your First Challenge
-                        </button>
-                    </div>
-                ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
-                        {activeChallenges.map((challenge) => {
-                            const currentDay = getCurrentDayNumber(challenge.startDate);
-                            const progressPercent = Math.round((challenge.completedDays / challenge.totalDays) * 100);
+  const handleCheckIn = async (e, id) => {
+    e.stopPropagation();
+    try {
+      const { data } = await axios.post(`/api/challenges/${id}/check-in`, {}, getAuth());
+      toast.success(data.message);
+      fetchChallenges();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Check-in failed.');
+    }
+  };
 
-                            return (
-                                <div key={challenge._id} className="card" style={{ position: 'relative' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '1rem' }}>
-                                        <div>
-                                            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                {getCategoryIcon(challenge.category)}
-                                                {challenge.challengeName}
-                                            </h3>
-                                            <p style={{ color: '#64748b', margin: '0.25rem 0 0 0' }}>
-                                                {challenge.duration}-Day Challenge
-                                            </p>
-                                        </div>
-                                        {challenge.strictMode && (
-                                            <span style={{
-                                                background: '#ef4444',
-                                                color: 'white',
-                                                padding: '0.25rem 0.5rem',
-                                                borderRadius: '0.25rem',
-                                                fontSize: '0.75rem'
-                                            }}>
-                                                STRICT
-                                            </span>
-                                        )}
-                                    </div>
+  const shown = challenges.filter((c) => (tab === 'active' ? c.status === 'active' : c.status === 'completed'));
 
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                            <span>Day {currentDay}/{challenge.totalDays}</span>
-                                            <span className="gradient-text" style={{ fontWeight: 'bold' }}>{progressPercent}%</span>
-                                        </div>
-                                        <div style={{
-                                            width: '100%',
-                                            height: '8px',
-                                            background: '#1e293b',
-                                            borderRadius: '4px',
-                                            overflow: 'hidden'
-                                        }}>
-                                            <div style={{
-                                                width: `${progressPercent}%`,
-                                                height: '100%',
-                                                background: 'linear-gradient(90deg, var(--primary), var(--secondary))',
-                                                transition: 'width 0.3s ease'
-                                            }}></div>
-                                        </div>
-                                    </div>
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ maxWidth: '1320px', margin: '0 auto', padding: '24px 20px 80px' }}
+    >
+      <PageHeader
+        eyebrow="DISCIPLINE CONTRACTS"
+        title="Discipline Challenges"
+        subtitle="Multi-day commitment contracts with strict check-ins and Fuse countdowns."
+        action={
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <GlassTabs
+              size="sm"
+              items={[
+                { id: 'active', label: 'Active' },
+                { id: 'completed', label: 'Completed' }
+              ]}
+              activeId={tab}
+              onChange={(i) => setTab(i.id)}
+            />
+            <FullstopButton variant="light" size="sm" onClick={() => navigate('/challenges/create')}>
+              New Challenge
+            </FullstopButton>
+          </div>
+        }
+      />
 
-                                    <div style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: '1fr 1fr 1fr',
-                                        gap: '0.5rem',
-                                        padding: '1rem',
-                                        background: '#0f172a',
-                                        borderRadius: '0.5rem',
-                                        marginBottom: '1rem'
-                                    }}>
-                                        <div>
-                                            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Streak</div>
-                                            <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--primary)' }}>
-                                                🔥 {challenge.currentStreak}
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Completed</div>
-                                            <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>
-                                                {challenge.completedDays}
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Missed</div>
-                                            <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: challenge.missedDays > 0 ? '#ef4444' : 'inherit' }}>
-                                                {challenge.missedDays}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                        <button
-                                            className="btn btn-primary"
-                                            onClick={() => handleCheckIn(challenge._id)}
-                                            style={{ flex: 1 }}
-                                        >
-                                            ✓ Check In Today
-                                        </button>
-                                        <button
-                                            className="btn btn-outline"
-                                            onClick={() => navigate(`/challenges/${challenge._id}`)}
-                                        >
-                                            View Details
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-            </section>
-
-            {/* Completed Challenges */}
-            {completedChallenges.length > 0 && (
-                <section style={{ marginTop: '3rem' }}>
-                    <h2 style={{ marginBottom: '1.5rem' }}>🏆 Completed Challenges</h2>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
-                        {completedChallenges.map((challenge) => (
-                            <div key={challenge._id} className="card" style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <span style={{ fontSize: '2rem' }}>🏆</span>
-                                    <div>
-                                        <h4 style={{ margin: 0 }}>{challenge.challengeName}</h4>
-                                        <p style={{ margin: '0.25rem 0 0 0', color: '#10b981', fontSize: '0.875rem' }}>
-                                            {challenge.duration}-Day Challenge Completed!
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
+      {loading ? (
+        <div style={{ color: '#94a3b8' }}>Loading challenges...</div>
+      ) : shown.length === 0 ? (
+        <div style={{ padding: '48px', borderRadius: '18px', background: 'rgba(14,18,26,0.88)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#94a3b8' }}>
+          <Target size={30} style={{ color: '#f59e0b', marginBottom: '10px' }} />
+          <div>No {tab} challenges found.</div>
         </div>
-    );
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: '16px' }}>
+          {shown.map((c, idx) => {
+            const inner = (
+              <RimeSurface
+                frostDensity={0.55}
+                style={{
+                  padding: '20px',
+                  borderRadius: '16px',
+                  background: 'rgba(14,18,26,0.9)',
+                  border: '1px solid rgba(255,255,255,0.09)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '12px'
+                }}
+              >
+                <div onClick={() => navigate(`/challenges/${c._id}`)}>
+                  <div style={{ fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700, textTransform: 'uppercase' }}>
+                    {c.category} • {c.duration} Days
+                  </div>
+                  <h3 style={{ margin: '6px 0 4px', fontSize: '1.1rem', color: '#f8fafc' }}>{c.challengeName}</h3>
+                  <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>{c.description}</p>
+                </div>
+
+                {c.status === 'active' && (
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <FullstopButton size="sm" variant="emerald" onClick={(e) => handleCheckIn(e, c._id)} style={{ flex: 1 }}>
+                      Check In Today
+                    </FullstopButton>
+                    <FullstopButton size="sm" variant="ghost" onClick={() => navigate(`/challenges/${c._id}`)}>
+                      Details
+                    </FullstopButton>
+                  </div>
+                )}
+              </RimeSurface>
+            );
+
+            if (c.status === 'active' && c.endDate && idx === 0) {
+              return (
+                <Fuse key={c._id} expiresAt={c.endDate} label="CONTRACT" showTimer={true}>
+                  {inner}
+                </Fuse>
+              );
+            }
+            return <React.Fragment key={c._id}>{inner}</React.Fragment>;
+          })}
+        </div>
+      )}
+    </motion.div>
+  );
 };
 
 export default ChallengePage;

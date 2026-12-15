@@ -1,174 +1,124 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
-import Loader from '../components/Loader';
+import { Award, Lock } from 'lucide-react';
+import PageHeader from '../components/design/PageHeader';
+import Drift from '../components/scrolltide/Drift';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import { pageTransitionVariants, triggerRPGEvent } from '../motion/motionConfig';
 
 const AchievementsPage = () => {
-    const [achievements, setAchievements] = useState([]);
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+  const [achievements, setAchievements] = useState([]);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        fetchData();
-    }, []);
+  const getAuth = () => {
+    const storedUser = JSON.parse(localStorage.getItem('user'));
+    return { headers: { Authorization: `Bearer ${storedUser?.token}` } };
+  };
 
-    const fetchData = async () => {
-        try {
-            const storedUser = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${storedUser.token}` } };
-
-            // Fetch user profile for rank
-            const profileRes = await axios.get('/api/auth/profile', config);
-            setUser(profileRes.data);
-
-            // Fetch achievements
-            const achievementsRes = await axios.get('/api/achievements', config);
-            setAchievements(achievementsRes.data);
-        } catch (error) {
-            console.error(error);
-            toast.error('Failed to load achievements');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleCheck = async () => {
-        try {
-            const storedUser = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${storedUser.token}` } };
-            const { data } = await axios.post('/api/achievements/check', {}, config);
-            toast.success(data.message);
-            if (data.rankUpdate && data.rankUpdate.includes('upgraded')) {
-                toast.success(`🎉 ${data.rankUpdate}`);
-            }
-            fetchData();
-        } catch (error) {
-            toast.error('Failed to check achievements');
-        }
-    };
-
-    const getRarityColor = (rarity) => {
-        const colors = {
-            Common: '#9ca3af',
-            Rare: '#3b82f6',
-            Epic: '#a855f7',
-            Legendary: '#f59e0b'
-        };
-        return colors[rarity] || '#fff';
-    };
-
-    const getModuleIcon = (module) => {
-        const icons = {
-            Study: '📚',
-            Mental: '🧠',
-            Habit: '✓',
-            Challenge: '🎯',
-            Fitness: '💪',
-            General: '⭐'
-        };
-        return icons[module] || '⭐';
-    };
-
-    if (loading) {
-        return (
-            <div className="container" style={{ paddingTop: '5rem', display: 'flex', justifyContent: 'center' }}>
-                <Loader message="Loading Achievements..." />
-            </div>
-        );
+  const fetchData = async () => {
+    try {
+      const cfg = getAuth();
+      const [profileRes, achRes] = await Promise.all([
+        axios.get('/api/auth/profile', cfg),
+        axios.get('/api/achievements', cfg)
+      ]);
+      setUser(profileRes.data);
+      setAchievements(Array.isArray(achRes.data) ? achRes.data : []);
+    } catch {
+      toast.error('Failed to load achievements.');
+    } finally {
+      setLoading(false);
     }
+  };
 
-    return (
-        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-            {/* Header with Rank */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-                <div>
-                    <h1 className="gradient-text">Achievements</h1>
-                    {user && (
-                        <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-                            Current Rank: <strong style={{ color: '#10b981', fontSize: '1.2rem' }}>{user.rank || 'Beginner'}</strong>
-                        </p>
-                    )}
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleCheck = async () => {
+    try {
+      const { data } = await axios.post('/api/achievements/check', {}, getAuth());
+      toast.success(data.message);
+      if (data.unlockedCount > 0) {
+        triggerRPGEvent({
+          type: 'quest_complete',
+          title: 'ACHIEVEMENT UNLOCKED',
+          subtitle: data.message
+        });
+      }
+      fetchData();
+    } catch {
+      toast.error('Failed to check achievements.');
+    }
+  };
+
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ maxWidth: '1320px', margin: '0 auto', padding: '24px 20px 80px' }}
+    >
+      <PageHeader
+        eyebrow={`HONOR VAULT • ${user?.rank || 'E'}-RANK`}
+        title="Achievements & Titles"
+        subtitle="Unlocked milestones settle under Drift snowfall; tap any earned card to shed snow clumps."
+        action={
+          <FullstopButton variant="light" onClick={handleCheck}>
+            Verify New Unlocks
+          </FullstopButton>
+        }
+      />
+
+      {loading ? (
+        <div style={{ color: '#94a3b8' }}>Loading Achievements...</div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '16px' }}>
+          {achievements.map((a) => {
+            const unlocked = Boolean(a.unlocked || a.isUnlocked);
+            const inner = (
+              <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.7rem', color: unlocked ? '#fbbf24' : '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                    {a.rarity || 'Common'} • {a.module || 'General'}
+                  </span>
+                  {unlocked ? <Award size={16} style={{ color: '#fbbf24' }} /> : <Lock size={15} style={{ color: '#64748b' }} />}
                 </div>
-                <button className="btn btn-primary" onClick={handleCheck}>Check Progress</button>
-            </div>
+                <h3 data-drift-ledge style={{ margin: 0, fontSize: '1.08rem', color: unlocked ? '#f8fafc' : '#94a3b8', display: 'inline-block' }}>
+                  {a.title || a.name}
+                </h3>
+                <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>{a.description}</p>
+              </div>
+            );
 
-            {achievements.length === 0 && (
-                <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-                    <p style={{ color: 'var(--text-muted)' }}>No achievements available yet</p>
-                </div>
-            )}
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
-                {achievements.map(ach => (
-                    <div
-                        key={ach._id}
-                        className="card"
-                        style={{
-                            border: `2px solid ${getRarityColor(ach.rarity)}`,
-                            opacity: ach.unlocked ? 1 : 0.6,
-                            filter: ach.unlocked ? 'none' : 'grayscale(60%)',
-                            position: 'relative'
-                        }}
-                    >
-                        {/* Module Badge */}
-                        <div style={{
-                            position: 'absolute',
-                            top: '1rem',
-                            right: '1rem',
-                            background: 'rgba(255,255,255,0.1)',
-                            padding: '0.25rem 0.75rem',
-                            borderRadius: '12px',
-                            fontSize: '0.8rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.25rem'
-                        }}>
-                            <span>{getModuleIcon(ach.module)}</span>
-                            <span>{ach.module || 'General'}</span>
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingRight: '5rem' }}>
-                            <h3 style={{ color: getRarityColor(ach.rarity), margin: 0 }}>{ach.name}</h3>
-                            {ach.unlocked && <span style={{ fontSize: '1.5rem' }}>✅</span>}
-                        </div>
-
-                        <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-                            {ach.description}
-                        </p>
-
-                        {/* Unlocked Date */}
-                        {ach.unlocked && ach.unlockedAt && (
-                            <div style={{
-                                background: 'rgba(16, 185, 129, 0.1)',
-                                padding: '0.5rem',
-                                borderRadius: '4px',
-                                marginBottom: '1rem',
-                                fontSize: '0.85rem',
-                                color: '#10b981'
-                            }}>
-                                🎉 Unlocked: {new Date(ach.unlockedAt).toLocaleDateString()}
-                            </div>
-                        )}
-
-                        <div style={{ background: 'rgba(255,255,255,0.05)', padding: '0.5rem', borderRadius: '4px', marginBottom: '1rem' }}>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Condition:</div>
-                            <div style={{ fontSize: '0.9rem' }}>
-                                {ach.condition.type.replace(/_/g, ' ').toUpperCase()}: {ach.condition.target}
-                            </div>
-                        </div>
-
-                        {ach.rewards && (ach.rewards.title || ach.rewards.statPoints > 0) && (
-                            <div style={{ background: 'rgba(255,255,255,0.05)', padding: '0.5rem', borderRadius: '4px' }}>
-                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Rewards:</div>
-                                {ach.rewards.title && <div style={{ fontSize: '0.9rem' }}>Title: {ach.rewards.title}</div>}
-                                {ach.rewards.statPoints > 0 && <div style={{ fontSize: '0.9rem' }}>+{ach.rewards.statPoints} Stat Points</div>}
-                            </div>
-                        )}
-                    </div>
-                ))}
-            </div>
+            return unlocked ? (
+              <Drift key={a._id} intensity={0.85}>
+                {inner}
+              </Drift>
+            ) : (
+              <RimeSurface
+                key={a._id}
+                frostDensity={0.5}
+                style={{
+                  borderRadius: '16px',
+                  background: 'rgba(14,18,26,0.72)',
+                  border: '1px solid rgba(255,255,255,0.07)',
+                  opacity: 0.72
+                }}
+              >
+                {inner}
+              </RimeSurface>
+            );
+          })}
         </div>
-    );
+      )}
+    </motion.div>
+  );
 };
 
 export default AchievementsPage;

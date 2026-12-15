@@ -1,56 +1,67 @@
 :root {
-  /* NEW THEME: Emerald & Gold - Premium Gaming Theme */
-  --primary: #10b981;
-  --primary-light: #34d399;
-  --primary-dark: #059669;
+  color-scheme: dark;
+
+  /* Centralized Solo Leveling V3 / Quayline Theme Tokens */
+  --bg-primary: #06080c;
+  --bg-secondary: #0b0f17;
+  --bg-elevated: rgba(16, 20, 28, 0.92);
+  --bg-card: rgba(14, 17, 24, 0.88);
+  --bg-hover: rgba(255, 255, 255, 0.06);
+
+  --primary: #38bdf8;
+  --primary-light: #7dd3fc;
+  --primary-dark: #0284c7;
 
   --secondary: #f59e0b;
   --secondary-light: #fbbf24;
   --secondary-dark: #d97706;
 
-  --accent: #06b6d4;
-  --accent-light: #22d3ee;
+  --accent: #a855f7;
+  --accent-light: #c084fc;
 
   --danger: #ef4444;
   --success: #10b981;
   --warning: #f59e0b;
-  --info: #3b82f6;
-
-  /* Backgrounds */
-  --bg-primary: #0a0e1a;
-  --bg-secondary: #0f1419;
-  --bg-card: rgba(16, 185, 129, 0.05);
-  --bg-hover: rgba(16, 185, 129, 0.1);
+  --info: #38bdf8;
 
   /* Text Colors */
-  --text-light: #f9fafb;
-  --text-muted: #9ca3af;
-  --text-dimmed: #6b7280;
+  --text-light: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-dimmed: #64748b;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.18);
 
   /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
   --gradient-secondary: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  --gradient-accent: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
-  --gradient-rainbow: linear-gradient(135deg, #10b981, #f59e0b, #06b6d4);
+  --gradient-accent: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+  --gradient-rainbow: linear-gradient(135deg, #f59e0b, #38bdf8, #a855f7);
 
-  /* Shadows & Glows */
-  --glow-primary: 0 0 30px rgba(16, 185, 129, 0.3);
-  --glow-secondary: 0 0 30px rgba(245, 158, 11, 0.3);
-  --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.5);
+  /* Shadows */
+  --glow-primary: 0 0 24px rgba(56, 189, 248, 0.22);
+  --glow-secondary: 0 0 24px rgba(245, 158, 11, 0.22);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
 
   /* Fonts */
-  --font-heading: 'Orbitron', 'Rajdhani', sans-serif;
-  --font-body: 'Inter', 'Roboto', sans-serif;
+  --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
 
   /* Transitions */
-  --transition-fast: 0.2s ease;
-  --transition-normal: 0.3s ease;
-  --transition-slow: 0.5s ease;
+  --transition-fast: 0.18s ease;
+  --transition-normal: 0.28s ease;
+  --transition-slow: 0.45s ease;
 
   /* Border Radius */
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
+
+  /* Toastify dark palette */
+  --toastify-color-dark: #0e121a;
+  --toastify-text-color-dark: #f8fafc;
 }
 
 * {
@@ -202,28 +213,60 @@ h6 {
 }
 
 /* Form Inputs */
-input,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 textarea,
 select {
   width: 100%;
-  padding: 0.875rem 1.25rem;
-  background: rgba(15, 20, 25, 0.6);
-  border: 2px solid rgba(16, 185, 129, 0.2);
+  padding: 0.75rem 1rem;
+  background: rgba(11, 15, 22, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-md);
   color: var(--text-light);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-family: var(--font-body);
   transition: all var(--transition-normal);
-  backdrop-filter: blur(10px);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: #f59e0b;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+input[type="range"] {
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1), var(--glow-primary);
-  background: rgba(15, 20, 25, 0.8);
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  background: rgba(11, 15, 22, 0.96);
+}
+
+select option,
+select optgroup {
+  background-color: #0b0f17;
+  color: #f8fafc;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #090c12 inset;
+  -webkit-text-fill-color: #f8fafc;
+  caret-color: #f8fafc;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 input::placeholder,
@@ -290,7 +333,7 @@ textarea::placeholder {
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
-  justifycontent: center;
+  justify-content: center;
   z-index: 9999;
   animation: fadeIn 0.3s ease;
 }
@@ -336,21 +379,21 @@ textarea::placeholder {
 
 /* Scrollbar */
 ::-webkit-scrollbar {
-  width: 12px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
+  background: #06080c;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--gradient-primary);
-  border-radius: 10px;
-  border: 2px solid var(--bg-secondary);
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--gradient-secondary);
+  background: rgba(148, 163, 184, 0.5);
 }
 
 /* Animations */
@@ -677,5 +720,208 @@ textarea::placeholder {
 
   .mobile-menu-btn {
     display: block !important;
+  }
+}
+
+/* ============================================================
+   QUAYLINE CINEMATIC DESIGN SYSTEM & RESPONSIVE BENTO GRID
+   ============================================================ */
+:root {
+  --ql-bg-loft: #07090d;
+  --ql-surface: rgba(14, 17, 23, 0.92);
+  --ql-panel: rgba(17, 21, 28, 0.86);
+  --ql-border: rgba(255, 255, 255, 0.085);
+  --ql-amber: #f59e0b;
+  --ql-slate: #94a3b8;
+}
+
+.quayline-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+}
+
+.quayline-yard {
+  grid-column: 1 / span 8;
+  grid-row: 1 / span 2;
+}
+
+.quayline-boss {
+  grid-column: 9 / span 4;
+  grid-row: 1 / span 1;
+}
+
+.quayline-focus {
+  grid-column: 9 / span 4;
+  grid-row: 2 / span 1;
+}
+
+.quayline-quests {
+  grid-column: 1 / span 4;
+  grid-row: 3 / span 1;
+}
+
+.quayline-velocity {
+  grid-column: 5 / span 4;
+  grid-row: 3 / span 1;
+}
+
+.quayline-status {
+  grid-column: 9 / span 4;
+  grid-row: 3 / span 1;
+}
+
+@media (max-width: 1100px) {
+  .quayline-yard {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .quayline-boss {
+    grid-column: 1 / span 6;
+    grid-row: auto;
+  }
+  .quayline-focus {
+    grid-column: 7 / span 6;
+    grid-row: auto;
+  }
+  .quayline-quests {
+    grid-column: 1 / span 6;
+    grid-row: auto;
+  }
+  .quayline-velocity {
+    grid-column: 7 / span 6;
+    grid-row: auto;
+  }
+  .quayline-status {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .quayline-rail {
+    display: none !important;
+  }
+  .quayline-grid {
+    grid-template-columns: 1fr;
+  }
+  .quayline-yard,
+  .quayline-boss,
+  .quayline-focus,
+  .quayline-quests,
+  .quayline-velocity,
+  .quayline-status {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Global Quayline-aligned card & input consistency across existing routes */
+.card {
+  background: var(--ql-panel);
+  border: 1px solid var(--ql-border);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   SERVICE BENTO ASYMMETRIC GRID & SHARED V3 UTILITIES
+   ============================================================ */
+.service-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sb-span-4 {
+  grid-column: span 4;
+}
+
+.sb-span-6 {
+  grid-column: span 6;
+}
+
+.sb-span-8 {
+  grid-column: span 8;
+}
+
+@media (max-width: 960px) {
+  .sb-span-4,
+  .sb-span-6,
+  .sb-span-8 {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 640px) {
+  .service-bento-grid {
+    grid-template-columns: 1fr;
+  }
+  .sb-span-4,
+  .sb-span-6,
+  .sb-span-8 {
+    grid-column: span 1;
+  }
+}
+
+@keyframes slSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-icon {
+  animation: slSpin 0.8s linear infinite;
+}
+
+/* ============================================================
+   OFFICIAL BRAND LOGO & HOVER GLOW
+   ============================================================ */
+.brand-logo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #f8fafc;
+  font-weight: 700;
+  font-size: 0.96rem;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.38);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.brand-logo-link:hover .brand-logo-img,
+.brand-logo-link:focus-visible .brand-logo-img {
+  transform: scale(1.06);
+  border-color: rgba(216, 180, 254, 0.72);
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.68), 0 0 8px rgba(192, 132, 252, 0.45);
+}
+
+@media (max-width: 768px) {
+  .brand-logo-img {
+    width: 36px;
+    height: 36px;
   }
 }

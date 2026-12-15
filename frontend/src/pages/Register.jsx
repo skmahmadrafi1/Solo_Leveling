@@ -1,172 +1,201 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
 import axios from 'axios';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import { pageTransitionVariants } from '../motion/motionConfig';
 
 const Register = () => {
-    const navigate = useNavigate();
-    const [formData, setFormData] = useState({
-        username: '',
-        email: '',
-        password: '',
-        confirmPassword: ''
-    });
-    const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    username: '',
+    email: '',
+    password: '',
+    confirmPassword: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-    const { username, email, password, confirmPassword } = formData;
+  const { username, email, password, confirmPassword } = formData;
 
-    const onChange = (e) => {
-        setFormData((prevState) => ({
-            ...prevState,
-            [e.target.name]: e.target.value
-        }));
-    };
+  const onChange = (e) => {
+    setErrorMsg('');
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
-    const onSubmit = async (e) => {
-        e.preventDefault();
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    const trimmedUsername = username.trim();
+    const trimmedEmail = email.trim();
 
-        // Validation
-        if (password !== confirmPassword) {
-            toast.error('❌ Passwords do not match');
-            return;
-        }
+    if (trimmedUsername.length < 3) {
+      setErrorMsg('Hunter Name must be at least 3 characters.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg('Password must be at least 6 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
 
-        if (password.length < 6) {
-            toast.error('❌ Password must be at least 6 characters');
-            return;
-        }
+    setLoading(true);
+    try {
+      const response = await axios.post(
+        '/api/auth/register',
+        { username: trimmedUsername, email: trimmedEmail, password },
+        { headers: { 'Content-Type': 'application/json' } }
+      );
+      if (response.data) {
+        localStorage.setItem('user', JSON.stringify(response.data));
+        toast.success('Hunter awakened successfully.');
+        navigate('/dashboard', { replace: true });
+      }
+    } catch (error) {
+      const msg = error.response?.data?.message || 'Registration failed.';
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        setLoading(true);
-
-        try {
-            // Updated to ensure no caching/strange behavior
-            const config = {
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            };
-
-            const body = JSON.stringify({ username, email, password });
-
-            const response = await axios.post('/api/auth/register', body, config);
-
-            if (response.data) {
-                // Save token to local storage
-                localStorage.setItem('user', JSON.stringify(response.data));
-
-                toast.success('🎉 Hunter awakened successfully!');
-
-                // Navigate to dashboard immediately
-                navigate('/dashboard', { replace: true });
-            }
-        } catch (error) {
-            console.error('Registration Error:', error);
-            const errorMessage = error.response?.data?.message || 'Registration failed due to server error';
-            toast.error(`❌ ${errorMessage}`);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: '100vh',
-            padding: '2rem 1rem'
-        }}>
-            <div className="card animate-fade-in" style={{
-                width: '100%',
-                maxWidth: '500px',
-                boxShadow: '0 25px 50px -12px rgba(139, 92, 246, 0.25)'
-            }}>
-                <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                    <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✨</div>
-                    <h2 className="gradient-text" style={{
-                        fontSize: '2.5rem',
-                        marginBottom: '0.5rem',
-                        fontFamily: 'var(--font-heading)'
-                    }}>
-                        AWAKEN
-                    </h2>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-                        Begin your journey as a Hunter
-                    </p>
-                </div>
-
-                <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    <div>
-                        <label className="form-label" style={{ display: 'block', marginBottom: '0.5rem' }}>Hunter Name</label>
-                        <input
-                            type="text"
-                            name="username"
-                            value={username}
-                            onChange={onChange}
-                            placeholder="Enter your hunter name"
-                            required
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="form-label" style={{ display: 'block', marginBottom: '0.5rem' }}>Email Address</label>
-                        <input
-                            type="email"
-                            name="email"
-                            value={email}
-                            onChange={onChange}
-                            placeholder="hunter@example.com"
-                            required
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="form-label" style={{ display: 'block', marginBottom: '0.5rem' }}>Password</label>
-                        <input
-                            type="password"
-                            name="password"
-                            value={password}
-                            onChange={onChange}
-                            placeholder="Min. 6 characters"
-                            required
-                            minLength="6"
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="form-label" style={{ display: 'block', marginBottom: '0.5rem' }}>Confirm Password</label>
-                        <input
-                            type="password"
-                            name="confirmPassword"
-                            value={confirmPassword}
-                            onChange={onChange}
-                            placeholder="Re-enter password"
-                            required
-                            className="form-input"
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        className="btn btn-primary"
-                        style={{ marginTop: '1rem', width: '100%' }}
-                        disabled={loading}
-                    >
-                        {loading ? 'Awakening...' : '⚡ Awaken as Hunter'}
-                    </button>
-                </form>
-
-                <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-                    <p style={{ color: 'var(--text-muted)' }}>
-                        Already a hunter? <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 'bold' }}>Login here</Link>
-                    </p>
-                </div>
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: 'calc(100vh - 140px)',
+        padding: '2rem 1rem'
+      }}
+    >
+      <RimeSurface
+        style={{
+          width: '100%',
+          maxWidth: '460px',
+          borderRadius: '20px',
+          background: 'rgba(13, 17, 24, 0.9)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          boxShadow: '0 28px 70px rgba(0, 0, 0, 0.65)',
+          padding: '32px'
+        }}
+      >
+        <div style={{ marginBottom: '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+            <img
+              src="/solo-navbar-logo.png"
+              alt="Solo Leveling"
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '10px',
+                objectFit: 'cover',
+                border: '1px solid rgba(192, 132, 252, 0.35)',
+                boxShadow: '0 0 14px rgba(168, 85, 247, 0.38)'
+              }}
+            />
+            <div>
+              <div style={{ fontSize: '0.68rem', letterSpacing: '0.16em', color: '#38bdf8', fontWeight: 700 }}>
+                SYSTEM REGISTRATION
+              </div>
+              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#e2e8f0', letterSpacing: '0.04em' }}>
+                SOLO LEVELING
+              </div>
             </div>
+          </div>
+          <h1 style={{ fontSize: '1.85rem', fontWeight: 700, color: '#f8fafc', margin: '6px 0 4px' }}>
+            Hunter Awakening
+          </h1>
+          <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: 0 }}>
+            Initialize your System profile and begin leveling up.
+          </p>
         </div>
-    );
+
+        {errorMsg && (
+          <div
+            role="alert"
+            style={{
+              padding: '10px 12px',
+              borderRadius: '10px',
+              background: 'rgba(239, 68, 68, 0.14)',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              color: '#fca5a5',
+              fontSize: '0.82rem',
+              marginBottom: '16px'
+            }}
+          >
+            {errorMsg}
+          </div>
+        )}
+
+        <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {[
+            { id: 'reg-username', label: 'Hunter Name', name: 'username', type: 'text', placeholder: 'SungJinWoo' },
+            { id: 'reg-email', label: 'Email Address', name: 'email', type: 'email', placeholder: 'hunter@system.com' },
+            { id: 'reg-password', label: 'Password', name: 'password', type: 'password', placeholder: 'Minimum 6 characters' },
+            { id: 'reg-confirm', label: 'Confirm Password', name: 'confirmPassword', type: 'password', placeholder: 'Re-enter password' }
+          ].map((field) => (
+            <div key={field.name}>
+              <label htmlFor={field.id} style={{ display: 'block', fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '6px' }}>
+                {field.label}
+              </label>
+              <input
+                id={field.id}
+                type={field.type}
+                name={field.name}
+                value={formData[field.name]}
+                onChange={onChange}
+                placeholder={field.placeholder}
+                required
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: 'rgba(8, 11, 16, 0.85)',
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  color: '#f8fafc',
+                  fontSize: '0.9rem'
+                }}
+              />
+            </div>
+          ))}
+
+          <div style={{ marginTop: '8px' }}>
+            <FullstopButton
+              type="submit"
+              variant="light"
+              size="lg"
+              loading={loading}
+              error={Boolean(errorMsg)}
+              style={{ width: '100%' }}
+            >
+              {loading ? 'Awakening...' : 'Accept System Quest'}
+            </FullstopButton>
+          </div>
+        </form>
+
+        <div style={{ marginTop: '20px', fontSize: '0.84rem', color: '#94a3b8', textAlign: 'center' }}>
+          Already awakened?{' '}
+          <Link to="/login" style={{ color: '#fbbf24', textDecoration: 'none', fontWeight: 600 }}>
+            Sign In
+          </Link>
+        </div>
+      </RimeSurface>
+    </motion.div>
+  );
 };
 
 export default Register;

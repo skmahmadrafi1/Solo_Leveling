@@ -1,367 +1,163 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
+import PageHeader from '../components/design/PageHeader';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import { pageTransitionVariants } from '../motion/motionConfig';
 
 const ChallengeDetailPage = () => {
-    const { id } = useParams();
-    const navigate = useNavigate();
-    const [challenge, setChallenge] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [checkInNote, setCheckInNote] = useState('');
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [challenge, setChallenge] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [checkInNote, setCheckInNote] = useState('');
+  const [showAbandonModal, setShowAbandonModal] = useState(false);
 
-    useEffect(() => {
-        fetchChallenge();
-    }, [id]);
+  const getAuth = () => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    return { headers: { Authorization: `Bearer ${user?.token}` } };
+  };
 
-    const fetchChallenge = async () => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            const { data } = await axios.get(`/api/challenges/${id}`, config);
-            setChallenge(data);
-            setLoading(false);
-        } catch (error) {
-            toast.error('Failed to load challenge');
-            navigate('/challenges');
-        }
-    };
-
-    const handleCheckIn = async () => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            const { data } = await axios.post(`/api/challenges/${id}/check-in`, { note: checkInNote }, config);
-
-            toast.success(data.message);
-            setCheckInNote('');
-            fetchChallenge();
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Check-in failed');
-        }
-    };
-
-    const handleAbandon = async () => {
-        if (!window.confirm('Are you sure you want to abandon this challenge? This cannot be undone.')) {
-            return;
-        }
-
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            await axios.post(`/api/challenges/${id}/abandon`, {}, config);
-
-            toast.success('Challenge abandoned');
-            navigate('/challenges');
-        } catch (error) {
-            toast.error('Failed to abandon challenge');
-        }
-    };
-
-    const getCheckInStatus = (checkIn) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const checkInDate = new Date(checkIn.date);
-        checkInDate.setHours(0, 0, 0, 0);
-
-        if (checkIn.status === 'completed') return { emoji: '✅', color: '#10b981' };
-        if (checkIn.status === 'missed') return { emoji: '❌', color: '#ef4444' };
-        if (checkInDate.getTime() === today.getTime()) return { emoji: '🔵', color: 'var(--primary)' };
-        if (checkInDate > today) return { emoji: '⏳', color: '#64748b' };
-        return { emoji: '⚪', color: '#334155' };
-    };
-
-    const isTodayCheckIn = (checkIn) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const checkInDate = new Date(checkIn.date);
-        checkInDate.setHours(0, 0, 0, 0);
-        return checkInDate.getTime() === today.getTime();
-    };
-
-    const isTodayCompleted = () => {
-        if (!challenge) return false;
-        const todayCheckIn = challenge.checkIns.find(isTodayCheckIn);
-        return todayCheckIn && todayCheckIn.status === 'completed';
-    };
-
-    if (loading) {
-        return <div className="container" style={{ paddingTop: '2rem' }}><h2>Loading...</h2></div>;
+  const fetchChallenge = async () => {
+    try {
+      const { data } = await axios.get(`/api/challenges/${id}`, getAuth());
+      setChallenge(data);
+    } catch {
+      toast.error('Failed to load challenge.');
+      navigate('/challenges');
+    } finally {
+      setLoading(false);
     }
+  };
 
-    if (!challenge) {
-        return <div className="container" style={{ paddingTop: '2rem' }}><h2>Challenge not found</h2></div>;
+  useEffect(() => {
+    fetchChallenge();
+  }, [id]);
+
+  const handleCheckIn = async () => {
+    try {
+      const { data } = await axios.post(`/api/challenges/${id}/check-in`, { note: checkInNote }, getAuth());
+      toast.success(data.message);
+      setCheckInNote('');
+      fetchChallenge();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Check-in failed.');
     }
+  };
 
-    return (
-        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-            {/* Header */}
-            <div style={{ marginBottom: '2rem' }}>
-                <button
-                    onClick={() => navigate('/challenges')}
-                    className="btn btn-outline"
-                    style={{ marginBottom: '1rem' }}
-                >
-                    ← Back to Challenges
-                </button>
+  const handleAbandon = async () => {
+    try {
+      await axios.post(`/api/challenges/${id}/abandon`, {}, getAuth());
+      toast.success('Challenge abandoned.');
+      setShowAbandonModal(false);
+      navigate('/challenges');
+    } catch {
+      toast.error('Failed to abandon challenge.');
+    }
+  };
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: '1rem' }}>
-                    <div>
-                        <h1 className="gradient-text" style={{ marginBottom: '0.5rem' }}>{challenge.challengeName}</h1>
-                        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <span style={{
-                                padding: '0.25rem 0.75rem',
-                                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                                borderRadius: '1rem',
-                                fontSize: '0.875rem'
-                            }}>
-                                {challenge.duration}-Day Challenge
-                            </span>
-                            {challenge.strictMode && (
-                                <span style={{
-                                    padding: '0.25rem 0.75rem',
-                                    background: '#ef4444',
-                                    borderRadius: '1rem',
-                                    fontSize: '0.875rem'
-                                }}>
-                                    STRICT MODE
-                                </span>
-                            )}
-                            <span style={{
-                                padding: '0.25rem 0.75rem',
-                                background: challenge.status === 'active' ? '#10b981' : '#64748b',
-                                borderRadius: '1rem',
-                                fontSize: '0.875rem'
-                            }}>
-                                {challenge.status.toUpperCase()}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+  if (loading || !challenge) {
+    return <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '40px 20px', color: '#94a3b8' }}>Loading challenge...</div>;
+  }
 
-                {challenge.description && (
-                    <p style={{ marginTop: '1rem', color: '#94a3b8', fontSize: '1.1rem' }}>
-                        {challenge.description}
-                    </p>
-                )}
-            </div>
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ maxWidth: '1100px', margin: '0 auto', padding: '24px 20px 80px' }}
+    >
+      <PageHeader
+        eyebrow={`${challenge.category?.toUpperCase()} • ${challenge.duration} DAYS`}
+        title={challenge.challengeName}
+        subtitle={challenge.description}
+        action={
+          challenge.status === 'active' && (
+            <FullstopButton variant="crimson" size="sm" onClick={() => setShowAbandonModal(true)}>
+              Abandon
+            </FullstopButton>
+          )
+        }
+      />
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-                {/* Progress */}
-                <div className="card">
-                    <h3 style={{ marginBottom: '1rem' }}>Progress</h3>
-                    <div style={{ fontSize: '3rem', fontWeight: 'bold', textAlign: 'center', margin: '1rem 0' }}>
-                        <span className="gradient-text">{challenge.progressPercentage}%</span>
-                    </div>
-                    <div style={{
-                        width: '100%',
-                        height: '12px',
-                        background: '#1e293b',
-                        borderRadius: '6px',
-                        overflow: 'hidden',
-                        marginBottom: '1rem'
-                    }}>
-                        <div style={{
-                            width: `${challenge.progressPercentage}%`,
-                            height: '100%',
-                            background: 'linear-gradient(90deg, var(--primary), var(--secondary))'
-                        }}></div>
-                    </div>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>
-                            Day {challenge.currentDayNumber}/{challenge.totalDays}
-                        </div>
-                        <div style={{ color: '#64748b', marginTop: '0.5rem' }}>
-                            {challenge.remainingDays} days remaining
-                        </div>
-                    </div>
-                </div>
-
-                {/* Stats */}
-                <div className="card">
-                    <h3 style={{ marginBottom: '1rem' }}>Statistics</h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                        <div>
-                            <div style={{ fontSize: '0.875rem', color: '#64748b' }}>Completed</div>
-                            <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--primary)' }}>
-                                {challenge.completedDays}
-                            </div>
-                        </div>
-                        <div>
-                            <div style={{ fontSize: '0.875rem', color: '#64748b' }}>Missed</div>
-                            <div style={{ fontSize: '2rem', fontWeight: 'bold', color: '#ef4444' }}>
-                                {challenge.missedDays}
-                            </div>
-                        </div>
-                        <div>
-                            <div style={{ fontSize: '0.875rem', color: '#64748b' }}>Current Streak</div>
-                            <div style={{ fontSize: '2rem', fontWeight: 'bold' }}>
-                                🔥 {challenge.currentStreak}
-                            </div>
-                        </div>
-                        <div>
-                            <div style={{ fontSize: '0.875rem', color: '#64748b' }}>Longest Streak</div>
-                            <div style={{ fontSize: '2rem', fontWeight: 'bold' }}>
-                                🏆 {challenge.longestStreak}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Check-in Section */}
-            {challenge.status === 'active' && !isTodayCompleted() && (
-                <div className="card" style={{ marginBottom: '2rem', background: 'linear-gradient(135deg, #1e40af20, #7c3aed20)' }}>
-                    <h3 style={{ marginBottom: '1rem' }}>💪 Daily Check-In</h3>
-                    <p style={{ marginBottom: '1rem', color: '#94a3b8' }}>
-                        Complete your check-in for today to maintain your streak!
-                    </p>
-                    <textarea
-                        value={checkInNote}
-                        onChange={(e) => setCheckInNote(e.target.value)}
-                        placeholder="Optional note (how did it go today?)"
-                        rows="2"
-                        style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            background: '#0f172a',
-                            border: '1px solid #334155',
-                            borderRadius: '0.5rem',
-                            color: 'white',
-                            marginBottom: '1rem',
-                            resize: 'vertical'
-                        }}
-                    />
-                    <button
-                        onClick={handleCheckIn}
-                        className="btn btn-primary"
-                        style={{ width: '100%', fontSize: '1.1rem', padding: '1rem' }}
-                    >
-                        ✓ Complete Today's Check-In
-                    </button>
-                </div>
-            )}
-
-            {isTodayCompleted() && challenge.status === 'active' && (
-                <div className="card" style={{ marginBottom: '2rem', background: 'linear-gradient(135deg, #10b98120, #059669 20)' }}>
-                    <h3 style={{ marginBottom: '1rem' }}>✅ Today's Check-In Complete!</h3>
-                    <p style={{ color: '#10b981' }}>Great job! Come back tomorrow to continue your streak.</p>
-                </div>
-            )}
-
-            {/* Calendar View */}
-            <div className="card" style={{ marginBottom: '2rem' }}>
-                <h3 style={{ marginBottom: '1.5rem' }}>📅 Challenge Calendar</h3>
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(50px, 1fr))',
-                    gap: '0.5rem'
-                }}>
-                    {challenge.checkIns.map((checkIn, index) => {
-                        const status = getCheckInStatus(checkIn);
-                        const date = new Date(checkIn.date);
-
-                        return (
-                            <div
-                                key={index}
-                                style={{
-                                    aspectRatio: '1',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    background: '#0f172a',
-                                    borderRadius: '0.5rem',
-                                    border: `2px solid ${status.color}`,
-                                    fontSize: '1.5rem',
-                                    position: 'relative'
-                                }}
-                                title={`Day ${index + 1} - ${checkIn.status}`}
-                            >
-                                <span>{status.emoji}</span>
-                                <span style={{ fontSize: '0.625rem', marginTop: '0.25rem', color: '#64748b' }}>
-                                    D{index + 1}
-                                </span>
-                            </div>
-                        );
-                    })}
-                </div>
-                <div style={{ marginTop: '1.5rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.875rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1.25rem' }}>✅</span> Completed
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1.25rem' }}>❌</span> Missed
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1.25rem' }}>🔵</span> Today
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1.25rem' }}>⏳</span> Future
-                    </div>
-                </div>
-            </div>
-
-            {/* Linked Habits */}
-            {challenge.linkedHabits && challenge.linkedHabits.length > 0 && (
-                <div className="card" style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ marginBottom: '1rem' }}>🔗 Linked Habits</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        {challenge.linkedHabits.map((habit) => (
-                            <div
-                                key={habit._id}
-                                style={{
-                                    padding: '1rem',
-                                    background: '#0f172a',
-                                    borderRadius: '0.5rem',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center'
-                                }}
-                            >
-                                <div>
-                                    <div style={{ fontWeight: '500' }}>{habit.name}</div>
-                                    <div style={{ fontSize: '0.875rem', color: '#64748b' }}>
-                                        {habit.type} habit
-                                    </div>
-                                </div>
-                                <div style={{ textAlign: 'right' }}>
-                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Streak</div>
-                                    <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>
-                                        🔥 {habit.currentStreak}
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* Actions */}
-            {challenge.status === 'active' && (
-                <div className="card" style={{ background: '#0f172a' }}>
-                    <h3 style={{ marginBottom: '1rem', color: '#ef4444' }}>⚠️ Danger Zone</h3>
-                    <p style={{ marginBottom: '1rem', color: '#64748b' }}>
-                        Abandoning this challenge will result in a discipline point penalty.
-                    </p>
-                    <button
-                        onClick={handleAbandon}
-                        className="btn"
-                        style={{
-                            background: 'transparent',
-                            border: '1px solid #ef4444',
-                            color: '#ef4444'
-                        }}
-                    >
-                        Abandon Challenge
-                    </button>
-                </div>
-            )}
+      <RimeSurface
+        frostDensity={0.5}
+        style={{
+          padding: '22px',
+          borderRadius: '18px',
+          background: 'rgba(14,18,26,0.9)',
+          border: '1px solid rgba(255,255,255,0.09)',
+          marginBottom: '20px'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '8px' }}>
+          <span>Day {challenge.currentDayNumber || 1} of {challenge.duration}</span>
+          <strong style={{ color: '#10b981' }}>{challenge.progressPercentage || 0}%</strong>
         </div>
-    );
+        <div style={{ height: '9px', borderRadius: '999px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: '16px' }}>
+          <div style={{ width: `${challenge.progressPercentage || 0}%`, height: '100%', background: '#10b981' }} />
+        </div>
+
+        {challenge.status === 'active' && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+            <input
+              type="text"
+              value={checkInNote}
+              onChange={(e) => setCheckInNote(e.target.value)}
+              placeholder="Optional daily reflection note..."
+              style={{ flex: 1, minWidth: '220px', padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+            />
+            <FullstopButton variant="emerald" onClick={handleCheckIn}>
+              Complete Today’s Check-In
+            </FullstopButton>
+          </div>
+        )}
+      </RimeSurface>
+
+      {/* Historical Check-in Records */}
+      <div style={{ padding: '22px', borderRadius: '18px', background: 'rgba(14,18,26,0.9)', border: '1px solid rgba(255,255,255,0.09)' }}>
+        <h3 style={{ margin: '0 0 12px', fontSize: '1rem' }}>Check-In History</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '10px' }}>
+          {(challenge.dailyCheckIns || []).map((ci, idx) => (
+            <div
+              key={idx}
+              style={{
+                padding: '10px 12px',
+                borderRadius: '10px',
+                background: ci.status === 'completed' ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.03)',
+                border: `1px solid ${ci.status === 'completed' ? 'rgba(16,185,129,0.4)' : 'rgba(255,255,255,0.08)'}`
+              }}
+            >
+              <div style={{ fontSize: '0.78rem', fontWeight: 700 }}>Day {idx + 1}</div>
+              <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                {new Date(ci.date).toLocaleDateString()} • {ci.status}
+              </div>
+              {ci.note && <div style={{ fontSize: '0.72rem', color: '#cbd5e1', marginTop: '4px' }}>{ci.note}</div>}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {showAbandonModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div style={{ maxWidth: '420px', width: '100%', padding: '24px', borderRadius: '16px', background: '#111622', border: '1px solid rgba(239,68,68,0.4)' }}>
+            <h3 style={{ margin: '0 0 8px' }}>Abandon Challenge?</h3>
+            <p style={{ fontSize: '0.86rem', color: '#94a3b8', marginBottom: '18px' }}>
+              This will mark the contract as abandoned and preserve your historical record.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <FullstopButton size="sm" variant="ghost" onClick={() => setShowAbandonModal(false)}>Cancel</FullstopButton>
+              <FullstopButton size="sm" variant="crimson" onClick={handleAbandon}>Confirm Abandon</FullstopButton>
+            </div>
+          </div>
+        </div>
+      )}
+    </motion.div>
+  );
 };
 
 export default ChallengeDetailPage;

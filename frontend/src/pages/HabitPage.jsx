@@ -1,269 +1,201 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
+import { Check, Flame, RotateCcw, Trash2 } from 'lucide-react';
+import PageHeader from '../components/design/PageHeader';
+import RimeSurface from '../components/scrolltide/RimeSurface';
+import FullstopButton from '../components/scrolltide/FullstopButton';
+import { pageTransitionVariants, triggerRPGEvent } from '../motion/motionConfig';
 
 const HabitPage = () => {
-    const [habits, setHabits] = useState([]);
-    const [newHabit, setNewHabit] = useState({ name: '', type: 'Good', difficulty: 'Medium', isRelapseTracker: false });
+  const [habits, setHabits] = useState([]);
+  const [newHabit, setNewHabit] = useState({ name: '', type: 'Good', difficulty: 'Medium', isRelapseTracker: false });
 
-    useEffect(() => {
-        fetchHabits();
-    }, []);
+  const getAuth = () => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    return { headers: { Authorization: `Bearer ${user?.token}` } };
+  };
 
-    const fetchHabits = async () => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-            const { data } = await axios.get('/api/habits', config);
-            setHabits(data);
-        } catch (error) {
-            console.error(error);
+  const fetchHabits = async () => {
+    try {
+      const { data } = await axios.get('/api/habits', getAuth());
+      setHabits(Array.isArray(data) ? data : []);
+    } catch {
+      toast.error('Failed to load habits.');
+    }
+  };
+
+  useEffect(() => {
+    fetchHabits();
+  }, []);
+
+  const createHabit = async (e) => {
+    e.preventDefault();
+    if (!newHabit.name.trim()) return toast.error('Please enter a habit name.');
+    try {
+      await axios.post('/api/habits', newHabit, getAuth());
+      setNewHabit({ name: '', type: 'Good', difficulty: 'Medium', isRelapseTracker: false });
+      toast.success('Habit protocol created.');
+      fetchHabits();
+    } catch {
+      toast.error('Failed to create habit.');
+    }
+  };
+
+  const handleAction = async (id, action) => {
+    try {
+      const res = await axios.post(`/api/habits/${id}/action`, { action }, getAuth());
+      if (action === 'checkin') {
+        toast.success('Check-in complete! Streak updated.');
+        if (res.data?.progression?.xpAwarded) {
+          triggerRPGEvent({
+            type: 'quest_complete',
+            title: 'HABIT CHECK-IN',
+            subtitle: 'Consistency streak reinforced',
+            xp: res.data.progression.xpAwarded
+          });
         }
-    };
+      } else {
+        toast.warning('Relapse logged. Streak reset.');
+      }
+      fetchHabits();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Action failed.');
+    }
+  };
 
-    const createHabit = async (e) => {
-        e.preventDefault();
+  const handleDelete = async (habitId) => {
+    try {
+      await axios.delete(`/api/habits/${habitId}`, getAuth());
+      toast.success('Habit deleted.');
+      setHabits((prev) => prev.filter((h) => h._id !== habitId));
+    } catch {
+      toast.error('Failed to delete habit.');
+    }
+  };
 
-        if (!newHabit.name.trim()) {
-            toast.error('Please enter a habit name');
-            return;
-        }
+  return (
+    <motion.div
+      variants={pageTransitionVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ maxWidth: '1320px', margin: '0 auto', padding: '24px 20px 80px' }}
+    >
+      <PageHeader
+        eyebrow="DISCIPLINE PROTOCOLS"
+        title="Habits & Daily Streaks"
+        subtitle="Build unbreakable daily protocols and track genuine consistency streaks."
+      />
 
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-            await axios.post('/api/habits', newHabit, config);
-            setNewHabit({ name: '', type: 'Good', difficulty: 'Medium', isRelapseTracker: false });
-            fetchHabits();
-            toast.success('Habit created');
-        } catch (error) {
-            toast.error('Failed to create habit');
-        }
-    };
+      <RimeSurface
+        frostDensity={0.5}
+        style={{
+          padding: '20px',
+          borderRadius: '18px',
+          background: 'rgba(14,18,26,0.9)',
+          border: '1px solid rgba(255,255,255,0.09)',
+          marginBottom: '22px'
+        }}
+      >
+        <form onSubmit={createHabit} style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
+          <div style={{ flex: '1 1 220px' }}>
+            <label style={{ display: 'block', fontSize: '0.74rem', color: '#94a3b8', marginBottom: '5px' }}>Habit Protocol Name</label>
+            <input
+              type="text"
+              placeholder="e.g., Read 30 mins / No Sugar"
+              value={newHabit.name}
+              onChange={(e) => setNewHabit({ ...newHabit, name: e.target.value })}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.74rem', color: '#94a3b8', marginBottom: '5px' }}>Type</label>
+            <select
+              value={newHabit.type}
+              onChange={(e) => setNewHabit({ ...newHabit, type: e.target.value })}
+              style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+            >
+              <option value="Good">Positive Habit</option>
+              <option value="Bad">Break Bad Habit</option>
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.74rem', color: '#94a3b8', marginBottom: '5px' }}>Difficulty</label>
+            <select
+              value={newHabit.difficulty}
+              onChange={(e) => setNewHabit({ ...newHabit, difficulty: e.target.value })}
+              style={{ padding: '10px 12px', borderRadius: '8px', background: '#090c12', border: '1px solid rgba(255,255,255,0.12)', color: '#fff' }}
+            >
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+          <FullstopButton type="submit" variant="light">
+            Add Protocol
+          </FullstopButton>
+        </form>
+      </RimeSurface>
 
-    const handleAction = async (id, action, type) => {
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-            await axios.post(`/api/habits/${id}/action`, { action }, config);
-
-            if (action === 'checkin') toast.success('Check-in Complete! +Streak');
-            if (action === 'relapse') toast.warning('Relapse Logged. Streak Reset.');
-
-            fetchHabits();
-        } catch (error) {
-            toast.error('Action failed');
-        }
-    };
-
-    const handleDelete = async (habitId, habitName) => {
-        if (!window.confirm(`Are you sure you want to delete "${habitName}"?`)) {
-            return;
-        }
-
-        try {
-            const user = JSON.parse(localStorage.getItem('user'));
-            const config = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            await axios.delete(`/api/habits/${habitId}`, config);
-
-            toast.success('Habit deleted');
-
-            // Update UI immediately
-            setHabits(habits.filter(h => h._id !== habitId));
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Failed to delete habit');
-        }
-    };
-
-    return (
-        <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-            <h1 className="gradient-text">✓ Habit & Discipline</h1>
-
-            {/* Create Habit Form */}
-            <div className="card" style={{ marginTop: '2rem', marginBottom: '2rem' }}>
-                <h3>⚙️ New Protocol</h3>
-                <form onSubmit={createHabit} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'end', marginTop: '1rem' }}>
-                    <div style={{ flex: 1, minWidth: '200px' }}>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Habit Name *</label>
-                        <input
-                            type="text"
-                            value={newHabit.name}
-                            onChange={(e) => setNewHabit({ ...newHabit, name: e.target.value })}
-                            placeholder="e.g., Morning Workout"
-                            style={{
-                                width: '100%',
-                                padding: '0.75rem',
-                                background: '#0f172a',
-                                color: 'white',
-                                border: '1px solid #334155',
-                                borderRadius: '0.5rem',
-                                fontSize: '1rem'
-                            }}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Type</label>
-                        <select
-                            value={newHabit.type}
-                            onChange={(e) => setNewHabit({ ...newHabit, type: e.target.value })}
-                            style={{
-                                width: '100%',
-                                padding: '0.75rem',
-                                background: '#0f172a',
-                                color: 'white',
-                                border: '1px solid #334155',
-                                borderRadius: '0.5rem',
-                                fontSize: '1rem'
-                            }}
-                        >
-                            <option value="Good">Good Habit (Build)</option>
-                            <option value="Bad">Bad Habit (Quit)</option>
-                        </select>
-                    </div>
-                    {newHabit.type === 'Bad' && (
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Relapse Tracker?</label>
-                            <select
-                                value={newHabit.isRelapseTracker}
-                                onChange={(e) => setNewHabit({ ...newHabit, isRelapseTracker: e.target.value === 'true' })}
-                                style={{
-                                    width: '100%',
-                                    padding: '0.75rem',
-                                    background: '#0f172a',
-                                    color: 'white',
-                                    border: '1px solid #334155',
-                                    borderRadius: '0.5rem',
-                                    fontSize: '1rem'
-                                }}
-                            >
-                                <option value="false">No</option>
-                                <option value="true">Yes (Tracks days clean)</option>
-                            </select>
-                        </div>
-                    )}
-                    <button type="submit" className="btn btn-primary" style={{ padding: '0.75rem 1.5rem' }}>
-                        ➕ Initialize
-                    </button>
-                </form>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '2rem' }}>
-
-                {/* Good Habits */}
-                <div className="card">
-                    <h3 style={{ color: 'var(--secondary)', marginBottom: '1.5rem' }}>💪 Discipline Builders</h3>
-                    {habits.filter(h => h.type === 'Good').length === 0 ? (
-                        <p style={{ color: '#64748b', textAlign: 'center', padding: '2rem 0' }}>No active protocols.</p>
-                    ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            {habits.filter(h => h.type === 'Good').map(habit => (
-                                <div
-                                    key={habit._id}
-                                    style={{
-                                        padding: '1rem',
-                                        background: '#0f172a',
-                                        borderRadius: '0.75rem',
-                                        border: '1px solid #1e293b'
-                                    }}
-                                >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ fontWeight: 'bold', fontSize: '1.05rem', marginBottom: '0.25rem' }}>{habit.name}</div>
-                                            <div style={{ fontSize: '0.875rem', color: '#64748b' }}>
-                                                Streak: <span style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{habit.currentStreak} 🔥</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                        <button
-                                            className="btn btn-primary"
-                                            onClick={() => handleAction(habit._id, 'checkin')}
-                                            style={{ flex: 1, fontSize: '0.875rem' }}
-                                        >
-                                            ✓ Done
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(habit._id, habit.name)}
-                                            className="btn"
-                                            style={{
-                                                background: 'transparent',
-                                                border: '1px solid #ef4444',
-                                                color: '#ef4444',
-                                                padding: '0.5rem 1rem',
-                                                fontSize: '0.875rem'
-                                            }}
-                                        >
-                                            🗑️
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* Bad Habits */}
-                <div className="card">
-                    <h3 style={{ color: '#ef4444', marginBottom: '1.5rem' }}>🚫 Addiction Control</h3>
-                    {habits.filter(h => h.type === 'Bad').length === 0 ? (
-                        <p style={{ color: '#64748b', textAlign: 'center', padding: '2rem 0' }}>System clear.</p>
-                    ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            {habits.filter(h => h.type === 'Bad').map(habit => (
-                                <div
-                                    key={habit._id}
-                                    style={{
-                                        padding: '1rem',
-                                        background: '#0f172a',
-                                        borderRadius: '0.75rem',
-                                        border: '1px solid #1e293b'
-                                    }}
-                                >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ fontWeight: 'bold', fontSize: '1.05rem', marginBottom: '0.25rem' }}>{habit.name}</div>
-                                            {habit.isRelapseTracker && (
-                                                <div style={{ fontSize: '0.875rem', color: '#64748b' }}>
-                                                    Clean: <span style={{ color: '#10b981', fontWeight: 'bold' }}>
-                                                        {Math.floor((new Date() - new Date(habit.cleanDate)) / (1000 * 60 * 60 * 24))} Days
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                        <button
-                                            className="btn"
-                                            style={{ background: '#ef4444', color: 'white', flex: 1, fontSize: '0.875rem' }}
-                                            onClick={() => handleAction(habit._id, 'relapse')}
-                                        >
-                                            I Relapsed
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(habit._id, habit.name)}
-                                            className="btn"
-                                            style={{
-                                                background: 'transparent',
-                                                border: '1px solid #ef4444',
-                                                color: '#ef4444',
-                                                padding: '0.5rem 1rem',
-                                                fontSize: '0.875rem'
-                                            }}
-                                        >
-                                            🗑️
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-            </div>
+      {habits.length === 0 ? (
+        <div style={{ padding: '40px', textAlign: 'center', borderRadius: '16px', background: 'rgba(14,18,26,0.85)', border: '1px solid rgba(255,255,255,0.08)', color: '#94a3b8' }}>
+          No habit protocols defined yet.
         </div>
-    );
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '16px' }}>
+          {habits.map((h) => (
+            <RimeSurface
+              key={h._id}
+              frostDensity={0.55}
+              style={{
+                padding: '18px',
+                borderRadius: '16px',
+                background: 'rgba(14,18,26,0.9)',
+                border: '1px solid rgba(255,255,255,0.09)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '14px'
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.7rem', color: h.type === 'Bad' ? '#fca5a5' : '#6ee7b7', fontWeight: 700, textTransform: 'uppercase' }}>
+                    {h.type} • {h.difficulty}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Delete habit"
+                    onClick={() => handleDelete(h._id)}
+                    style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <h3 style={{ margin: '8px 0 4px', fontSize: '1.08rem', color: '#f8fafc' }}>{h.name}</h3>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.82rem', color: '#fbbf24' }}>
+                  <Flame size={14} /> <strong>{h.currentStreak || 0}</strong> day streak (Best: {h.longestStreak || 0})
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <FullstopButton size="sm" variant="emerald" onClick={() => handleAction(h._id, 'checkin')} style={{ flex: 1 }}>
+                  <Check size={13} /> Check In
+                </FullstopButton>
+                {h.type === 'Bad' && (
+                  <FullstopButton size="sm" variant="crimson" onClick={() => handleAction(h._id, 'relapse')}>
+                    <RotateCcw size={13} /> Reset
+                  </FullstopButton>
+                )}
+              </div>
+            </RimeSurface>
+          ))}
+        </div>
+      )}
+    </motion.div>
+  );
 };
 
 export default HabitPage;
