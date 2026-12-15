@@ -2,6 +2,8 @@ const MentalLog = require('../models/MentalLog');
 const User = require('../models/User');
 const { checkAndUnlockAchievements } = require('../services/achievementService');
 const { calculateAndUpdateRank } = require('../services/rankService');
+const { awardXP } = require('../services/progressionService');
+const { dealBossDamage } = require('./bossController');
 
 // @desc    Get mental health logs
 // @route   GET /api/mental
@@ -47,11 +49,30 @@ const logMental = async (req, res) => {
 
         const createdLog = await log.save();
 
-        // Check for achievement unlocks and rank updates (async, don't block response)
-        checkAndUnlockAchievements(req.user._id).catch(err => console.error('Achievement check error:', err));
-        calculateAndUpdateRank(req.user._id).catch(err => console.error('Rank update error:', err));
+        const user = await User.findById(req.user._id);
+        if (user) {
+            user.streaks = user.streaks || {};
+            user.streaks.mental = (user.streaks.mental || 0) + 1;
+            await user.save();
+        }
 
-        res.status(201).json(createdLog);
+        const xpAmount = 40;
+        const progressionResult = await awardXP({
+            userId: req.user._id,
+            amount: xpAmount,
+            statGains: { perception: 1, vitality: 1 },
+            source: 'mental_log',
+            sourceId: createdLog._id
+        });
+
+        const bossResult = await dealBossDamage(req.user._id, 100, 'Mental Check-in');
+
+        res.status(201).json({
+            ...createdLog.toObject(),
+            message: `🧠 Mental Check-in recorded! +${xpAmount} XP gained.`,
+            progression: progressionResult,
+            bossDamage: bossResult
+        });
     } catch (error) {
         console.error('Mental log error:', error);
         res.status(500).json({ message: error.message });

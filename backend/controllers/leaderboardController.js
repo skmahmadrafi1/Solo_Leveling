@@ -37,10 +37,17 @@ const getTopByStudy = async (req, res) => {
         // Populate user details
         const populated = await User.populate(studyStats, { path: '_id', select: 'username level rank' });
 
-        const leaderboard = populated.map(entry => ({
-            user: entry._id,
-            totalHours: (entry.totalMinutes / 60).toFixed(1)
-        }));
+        const leaderboard = populated
+            .filter(entry => entry._id && entry._id.username)
+            .map(entry => ({
+                user: {
+                    _id: entry._id._id,
+                    username: entry._id.username,
+                    level: entry._id.level || 1,
+                    rank: entry._id.rank || 'E'
+                },
+                totalHours: (entry.totalMinutes / 60).toFixed(1)
+            }));
 
         res.json(leaderboard);
     } catch (error) {
@@ -68,10 +75,17 @@ const getTopByDungeons = async (req, res) => {
 
         const populated = await User.populate(dungeonStats, { path: '_id', select: 'username level rank' });
 
-        const leaderboard = populated.map(entry => ({
-            user: entry._id,
-            dungeonsCleared: entry.clearedCount
-        }));
+        const leaderboard = populated
+            .filter(entry => entry._id && entry._id.username)
+            .map(entry => ({
+                user: {
+                    _id: entry._id._id,
+                    username: entry._id.username,
+                    level: entry._id.level || 1,
+                    rank: entry._id.rank || 'E'
+                },
+                dungeonsCleared: entry.clearedCount
+            }));
 
         res.json(leaderboard);
     } catch (error) {

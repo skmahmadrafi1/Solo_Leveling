@@ -6,12 +6,12 @@ const User = require('../models/User');
 // @access  Private
 const getAvailableGates = async (req, res) => {
     try {
-        // Get active gates
         let gates = await Dungeon.find({ status: 'Open' });
+        const userLevel = req.user?.level || 1;
 
-        // If no gates exist, generate some
-        if (gates.length === 0) {
-            gates = await generateRandomGates();
+        if (gates.length === 0 || !gates.some(g => (g.recommendedLevel || 1) <= userLevel)) {
+            const newGates = await generateRandomGates();
+            gates = await Dungeon.find({ status: 'Open' });
         }
 
         res.json(gates);
@@ -30,7 +30,20 @@ const generateRandomGates = async () => {
     ];
 
     const gates = [];
-    for (let i = 0; i < 5; i++) {
+    // Ensure first gate is always E-Rank beginner friendly gate
+    const firstGate = await Dungeon.create({
+        name: 'The Forgotten Cavern',
+        difficulty: 'E',
+        type: 'Normal',
+        recommendedLevel: 1,
+        bossName: 'E-Rank Goblin Chief',
+        timeLimitMinutes: 60,
+        expiresAt: new Date(Date.now() + 3600000 * 24),
+        rewards: { exp: 200, lootTable: [] }
+    });
+    gates.push(firstGate);
+
+    for (let i = 1; i < 5; i++) {
         const rank = ranks[Math.floor(Math.random() * ranks.length)];
         const gate = await Dungeon.create({
             name: gateNames[Math.floor(Math.random() * gateNames.length)],
@@ -84,6 +97,9 @@ const enterDungeon = async (req, res) => {
     }
 };
 
+const { awardXP } = require('../services/progressionService');
+const { grantItemLoot } = require('./inventoryController');
+
 // @desc    Clear a dungeon
 // @route   POST /api/dungeons/clear/:id
 // @access  Private
@@ -95,28 +111,41 @@ const clearDungeon = async (req, res) => {
             return res.status(404).json({ message: 'Dungeon not found' });
         }
 
-        const user = await User.findById(req.user._id);
-
-        // Award rewards (only experience, gold removed with inventory)
-        user.experience += dungeon.rewards.exp;
-
-        // Check for level up
-        while (user.experience >= user.experienceToNextLevel) {
-            user.level += 1;
-            user.stats.availablePoints += 5; // 5 stat points per level
-            user.experience -= user.experienceToNextLevel;
+        const isParticipant = dungeon.participants.some(
+            (p) => p.toString() === req.user._id.toString()
+        );
+        if (!isParticipant) {
+            return res.status(403).json({ message: 'You must enter the dungeon gate before clearing it.' });
         }
 
-        dungeon.status = 'Cleared';
-        await dungeon.save();
-        await user.save();
+        // Atomic transition Open -> Cleared so concurrent requests cannot double-clear
+        const updatedDungeon = await Dungeon.findOneAndUpdate(
+            { _id: req.params.id, status: 'Open', participants: req.user._id },
+            { $set: { status: 'Cleared' } },
+            { new: true }
+        );
+
+        if (!updatedDungeon) {
+            return res.status(400).json({ message: 'This dungeon gate has already been cleared!' });
+        }
+
+        const expAmount = updatedDungeon.rewards?.exp || 250;
+
+        // Award XP and Stat Gains via Progression Engine (with idempotent sourceId)
+        const progressionResult = await awardXP({
+            userId: req.user._id,
+            amount: expAmount,
+            statGains: { strength: 3, intelligence: 3, perception: 2 },
+            source: 'dungeon_clear',
+            sourceId: `${updatedDungeon._id}_${req.user._id}`
+        });
+
+        const lootItem = await grantItemLoot(req.user._id, 'XP Elixir', 1);
 
         res.json({
-            message: `Cleared ${dungeon.name}!`,
-            rewards: {
-                exp: dungeon.rewards.exp
-            },
-            leveledUp: user.level > req.user.level
+            message: `⚔️ DUNGEON CLEARED: ${updatedDungeon.name}!`,
+            progression: progressionResult,
+            loot: lootItem ? lootItem.name : 'Common Crystal'
         });
     } catch (error) {
         res.status(500).json({ message: error.message });

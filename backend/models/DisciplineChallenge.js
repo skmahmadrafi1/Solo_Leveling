@@ -108,8 +108,8 @@ const disciplineChallengeSchema = new mongoose.Schema({
 });
 
 // Pre-save hook to initialize checkIns array with all dates
-disciplineChallengeSchema.pre('save', function (next) {
-    if (this.isNew && this.checkIns.length === 0) {
+disciplineChallengeSchema.pre('save', function () {
+    if (this.isNew && (!this.checkIns || this.checkIns.length === 0)) {
         const checkInsArray = [];
         const currentDate = new Date(this.startDate);
 
@@ -124,7 +124,6 @@ disciplineChallengeSchema.pre('save', function (next) {
 
         this.checkIns = checkInsArray;
     }
-    next();
 });
 
 // Method to get current day number

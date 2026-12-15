@@ -1,5 +1,7 @@
 const WorkoutLog = require('../models/WorkoutLog');
 const User = require('../models/User');
+const { awardXP } = require('../services/progressionService');
+const { dealBossDamage } = require('./bossController');
 
 // @desc    Get user workout logs
 // @route   GET /api/workouts
@@ -17,14 +19,14 @@ const getWorkouts = async (req, res) => {
 // @route   POST /api/workouts
 // @access  Private
 const logWorkout = async (req, res) => {
-    const { type, level, durationMinutes, exercises, notes, waterIntakeLitres, sleepHours } = req.body;
+    const { type = 'General Training', level = 'Medium', durationMinutes = 30, exercises = [], notes = '', waterIntakeLitres = 0, sleepHours = 8 } = req.body;
 
     try {
         const workout = new WorkoutLog({
             user: req.user._id,
             type,
             level,
-            durationMinutes,
+            durationMinutes: parseInt(durationMinutes, 10) || 30,
             exercises,
             notes,
             waterIntakeLitres,
@@ -33,13 +35,31 @@ const logWorkout = async (req, res) => {
 
         const createdWorkout = await workout.save();
 
-        // Update User Streaks (Logic can be more complex, simpler here)
         const user = await User.findById(req.user._id);
-        user.streaks.fitness += 1; // Simplified streak logic
-        user.xp += 50; // Add XP
-        await user.save();
+        if (user) {
+            user.streaks = user.streaks || {};
+            user.streaks.workout = (user.streaks.workout || 0) + 1;
+            await user.save();
+        }
 
-        res.status(201).json(createdWorkout);
+        const mins = parseInt(durationMinutes, 10) || 30;
+        const xpAmount = Math.round(mins * 3);
+        const progressionResult = await awardXP({
+            userId: req.user._id,
+            amount: xpAmount,
+            statGains: { strength: Math.max(1, Math.floor(mins / 15)), agility: 1 },
+            source: 'workout_log',
+            sourceId: createdWorkout._id
+        });
+
+        const bossResult = await dealBossDamage(req.user._id, mins * 6, 'Workout');
+
+        res.status(201).json({
+            ...createdWorkout.toObject(),
+            message: `🏋️ Workout logged! +${xpAmount} XP gained.`,
+            progression: progressionResult,
+            bossDamage: bossResult
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

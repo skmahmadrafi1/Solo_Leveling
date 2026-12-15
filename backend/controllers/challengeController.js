@@ -3,6 +3,8 @@ const Habit = require('../models/Habit');
 const User = require('../models/User');
 const { checkAndUnlockAchievements } = require('../services/achievementService');
 const { calculateAndUpdateRank } = require('../services/rankService');
+const { awardXP } = require('../services/progressionService');
+const { dealBossDamage } = require('./bossController');
 
 // @desc    Create new discipline challenge
 // @route   POST /api/challenges
@@ -42,7 +44,7 @@ const createChallenge = async (req, res) => {
         // Update linked habits to reference this challenge
         if (linkedHabits && linkedHabits.length > 0) {
             await Habit.updateMany(
-                { _id: { $in: linkedHabits } },
+                { _id: { $in: linkedHabits }, user: req.user._id },
                 { $addToSet: { linkedChallenges: createdChallenge._id } }
             );
         }
@@ -185,12 +187,25 @@ const dailyCheckIn = async (req, res) => {
 
         await challenge.save();
 
+        const xpAmount = challenge.status === 'completed' ? 1000 : 150;
+        const progressionResult = await awardXP({
+            userId: req.user._id,
+            amount: xpAmount,
+            statGains: { strength: 2, intelligence: 2, vitality: 2 },
+            source: 'challenge_checkin',
+            sourceId: challenge._id
+        });
+
+        const bossResult = await dealBossDamage(req.user._id, 300, 'Challenge Check-in');
+
         res.json({
-            message: 'Check-in successful!',
+            message: challenge.status === 'completed' ? '🎉 Challenge Completed! Massive XP awarded!' : 'Check-in successful! +150 XP',
             challenge,
             currentStreak: challenge.currentStreak,
             completedDays: challenge.completedDays,
-            progressPercentage: challenge.getProgressPercentage()
+            progressPercentage: challenge.getProgressPercentage(),
+            progression: progressionResult,
+            bossDamage: bossResult
         });
     } catch (error) {
         res.status(500).json({ message: error.message });

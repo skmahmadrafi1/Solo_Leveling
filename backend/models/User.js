@@ -13,8 +13,10 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: true,
         unique: true,
+        trim: true,
+        lowercase: true,
         match: [
-            /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
             'Please add a valid email'
         ]
     },
@@ -61,8 +63,8 @@ const userSchema = new mongoose.Schema({
     // Job / Class
     jobClass: {
         type: String,
-        default: 'None', // E.g., Necromancer, Shadow Monarch
-        enum: ['None', 'Fighter', 'Mage', 'Assassin', 'Tank', 'Healer', 'Necromancer', 'Shadow Monarch']
+        default: 'None',
+        enum: ['None', 'Warrior', 'Assassin', 'Mage', 'Ranger', 'Scholar', 'Engineer', 'Monk', 'Tank', 'Fighter', 'Healer', 'Necromancer', 'Shadow Monarch']
     },
 
     title: { type: String, default: 'The Weakest' },
@@ -102,13 +104,43 @@ const userSchema = new mongoose.Schema({
         isExtracted: { type: Boolean, default: true }
     }],
 
+    // --- SKILLS & TITLES ---
+    unlockedSkills: [{
+        skill: { type: mongoose.Schema.Types.ObjectId, ref: 'Skill' },
+        unlockedAt: { type: Date, default: Date.now }
+    }],
+    activeTitle: { type: String, default: 'Novice Hunter' },
+
     // --- META ---
     needsInitialSetup: { type: Boolean, default: true },
+    preferences: {
+        reducedMotion: { type: Boolean, default: false },
+        highQuality3D: { type: Boolean, default: true },
+        rimeEnabled: { type: Boolean, default: true },
+        publicProfile: { type: Boolean, default: true },
+        dailyBriefingNotify: { type: Boolean, default: true }
+    },
 
-}, { timestamps: true });
+}, {
+    timestamps: true,
+    toJSON: {
+        transform: function (_doc, ret) {
+            delete ret.password;
+            return ret;
+        }
+    },
+    toObject: {
+        transform: function (_doc, ret) {
+            delete ret.password;
+            return ret;
+        }
+    }
+});
 
-// Encrypt password using bcrypt
+// Encrypt password using bcrypt and calculate derived stats before saving
 userSchema.pre('save', async function () {
+    this.calculateDerivedStats();
+
     if (!this.isModified('password')) {
         return;
     }
@@ -123,19 +155,13 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
 
 // Calculate Max HP/MP based on stats
 userSchema.methods.calculateDerivedStats = function () {
-    this.hp.max = 100 + (this.stats.vitality * 10);
-    this.mp.max = 50 + (this.stats.intelligence * 10);
-    // Simple level curve for now
-    this.experienceToNextLevel = this.level * 100 * 1.5;
-};
-
-userSchema.pre('save', function (next) {
-    try {
-        this.calculateDerivedStats();
-    } catch (err) {
-        return next(err);
+    if (this.stats) {
+        this.hp = this.hp || {};
+        this.mp = this.mp || {};
+        this.hp.max = 100 + ((this.stats.vitality || 10) * 10);
+        this.mp.max = 50 + ((this.stats.intelligence || 10) * 10);
     }
-    next();
-});
+    this.experienceToNextLevel = Math.round((this.level || 1) * 100 * 1.5);
+};
 
 module.exports = mongoose.model('User', userSchema);

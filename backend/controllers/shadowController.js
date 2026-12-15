@@ -34,6 +34,12 @@ const extractShadow = async (req, res) => {
             return res.status(403).json({ message: 'You did not participate in this dungeon' });
         }
 
+        const bossIdentifier = dungeon.bossName || `${dungeon.difficulty}-Rank Boss`;
+        const existingShadow = await Shadow.findOne({ master: req.user._id, originalName: bossIdentifier });
+        if (existingShadow) {
+            return res.status(400).json({ message: 'A shadow soldier from this boss has already been extracted!' });
+        }
+
         // Extraction chance based on rank (E: 90%, D: 70%, C: 50%, B: 30%, A: 20%, S: 10%)
         const extractionChances = { E: 0.9, D: 0.7, C: 0.5, B: 0.3, A: 0.2, S: 0.1 };
         const chance = extractionChances[dungeon.difficulty] || 0.5;

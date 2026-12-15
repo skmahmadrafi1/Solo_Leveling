@@ -137,7 +137,7 @@ const getMyGuild = async (req, res) => {
             .populate('members.user', 'username level rank');
 
         if (!guild) {
-            return res.status(404).json({ message: 'You are not in a guild' });
+            return res.status(200).json(null);
         }
 
         res.json(guild);

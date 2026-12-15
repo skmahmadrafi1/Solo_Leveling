@@ -2,6 +2,8 @@ const Habit = require('../models/Habit');
 const User = require('../models/User');
 const { checkAndUnlockAchievements } = require('../services/achievementService');
 const { calculateAndUpdateRank } = require('../services/rankService');
+const { awardXP } = require('../services/progressionService');
+const { dealBossDamage } = require('./bossController');
 
 // @desc    Get all active habits
 // @route   GET /api/habits
@@ -49,37 +51,58 @@ const updateHabit = async (req, res) => {
             return res.status(401).json({ message: 'Not authorized' });
         }
 
+        let progressionResult = null;
+        let bossResult = null;
+
         if (action === 'checkin' && habit.type === 'Good') {
-            // Logic for good habit streak
-            // Simplified: Just increment for now. Real world needs date checking (yesterday vs today)
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (habit.lastCompletedDate) {
+                const lastDate = new Date(habit.lastCompletedDate);
+                lastDate.setHours(0, 0, 0, 0);
+                if (lastDate.getTime() === today.getTime()) {
+                    return res.status(400).json({ message: 'Habit already checked in today!' });
+                }
+            }
+
             habit.currentStreak += 1;
             habit.lastCompletedDate = new Date();
             if (habit.currentStreak > habit.maxStreak) habit.maxStreak = habit.currentStreak;
+
+            const user = await User.findById(req.user._id);
+            if (user) {
+                user.streaks = user.streaks || {};
+                user.streaks.habits = Math.max(user.streaks.habits || 0, habit.currentStreak);
+                await user.save();
+            }
+
+            progressionResult = await awardXP({
+                userId: req.user._id,
+                amount: 60,
+                statGains: { vitality: 1, luck: 1 },
+                source: 'habit_checkin',
+                sourceId: habit._id
+            });
+
+            bossResult = await dealBossDamage(req.user._id, 150, 'Habit Check-in');
         } else if (action === 'relapse' && habit.type === 'Bad') {
-            // Logic for relapse
             habit.relapseHistory.push({
                 date: new Date(),
                 trigger: req.body.trigger || 'Unknown',
                 intensity: req.body.intensity || 5
             });
-            habit.currentStreak = 0; // Reset streak
-            habit.cleanDate = new Date(); // Reset clean date
+            habit.currentStreak = 0;
+            habit.cleanDate = new Date();
         }
 
         await habit.save();
 
-        // Update user streak if applicable
-        if (action === 'checkin' && habit.type === 'Good') {
-            const user = await User.findById(req.user._id);
-            user.streaks.habits = Math.max(user.streaks.habits || 0, habit.currentStreak);
-            await user.save();
-        }
-
-        // Check for achievement unlocks and rank updates (async, don't block response)
-        checkAndUnlockAchievements(req.user._id).catch(err => console.error('Achievement check error:', err));
-        calculateAndUpdateRank(req.user._id).catch(err => console.error('Rank update error:', err));
-
-        res.json(habit);
+        res.json({
+            ...habit.toObject(),
+            message: action === 'checkin' ? '✓ Habit Check-in complete! +60 XP gained.' : '⚠️ Relapse recorded.',
+            progression: progressionResult,
+            bossDamage: bossResult
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

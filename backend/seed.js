@@ -1,14 +1,17 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
-dotenv.config();
+const path = require('path');
+dotenv.config({ path: path.join(__dirname, '.env') });
+
+const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://skmahmadrafi1_db_user:Rafibro%40803@cluster0.iyqhwbw.mongodb.net/sololeveling?retryWrites=true&w=majority&appName=Cluster0';
 
 const Achievement = require('./models/Achievement');
 const Quest = require('./models/Quest');
 const Dungeon = require('./models/Dungeon');
 const Challenge = require('./models/Challenge');
-// Note: Guilds require a real User ObjectId for guildMaster — seed after first user registers
-
-const MONGO_URI = process.env.MONGO_URI;
+const Skill = require('./models/Skill');
+const Item = require('./models/Item');
+const Boss = require('./models/Boss');
 
 // ─────────────────────────────────────────────────────────
 // ACHIEVEMENTS
@@ -167,7 +170,25 @@ const challenges = [
   { title: 'Shadow Army Builder', description: 'Log workouts for 60 days straight — each day is another shadow extracted.', category: 'Fitness', durationDays: 60, isActive: true },
 ];
 
-// Guilds are not seeded — they require a guildMaster (User ObjectId). Create guilds after registering.
+// ─────────────────────────────────────────────────────────
+// SKILLS & ITEMS & BOSS
+// ─────────────────────────────────────────────────────────
+const skills = [
+  { name: 'Consistency I', description: 'Master daily execution. Grants bonus resilience.', category: 'Discipline', icon: '🔥', levelRequired: 1, rankRequired: 'E', effects: { description: '+2 Vitality', statBoost: { stat: 'vitality', amount: 2 } } },
+  { name: 'Deep Work I', description: 'Eliminate distractions for intense focus.', category: 'Intelligence', icon: '🧠', levelRequired: 3, rankRequired: 'E', effects: { description: '+3 Intelligence', statBoost: { stat: 'intelligence', amount: 3 } } },
+  { name: 'Iron Will', description: 'Refuse to surrender to fatigue.', category: 'Discipline', icon: '🛡️', levelRequired: 5, rankRequired: 'D', effects: { description: '+5 Vitality', statBoost: { stat: 'vitality', amount: 5 } } },
+  { name: 'Beast Mode', description: 'Unleash physical dominance during workouts.', category: 'Strength', icon: '⚡', levelRequired: 8, rankRequired: 'D', effects: { description: '+5 Strength', statBoost: { stat: 'strength', amount: 5 } } },
+  { name: 'Mindfulness', description: 'Master perception and emotional clarity.', category: 'Perception', icon: '👁️', levelRequired: 10, rankRequired: 'C', effects: { description: '+5 Perception', statBoost: { stat: 'perception', amount: 5 } } },
+  { name: 'Grand Scholar', description: 'Achieve supreme intellectual absorption.', category: 'Intelligence', icon: '📖', levelRequired: 15, rankRequired: 'B', effects: { description: '+8 Intelligence', statBoost: { stat: 'intelligence', amount: 8 } } },
+  { name: 'Shadow Monarch Instinct', description: 'Awaken the ultimate presence of a Monarch.', category: 'Discipline', icon: '👑', levelRequired: 25, rankRequired: 'S', effects: { description: '+15 All Stats', statBoost: { stat: 'strength', amount: 15 } } },
+];
+
+const items = [
+  { name: 'Streak Saver Token', description: 'Protects your streak from resetting if a day is missed.', rarity: 'Rare', type: 'consumable', icon: '🛡️', effect: { type: 'streak_saver', value: 1 } },
+  { name: 'XP Elixir', description: 'Instantly grants 250 XP to your hunter.', rarity: 'Uncommon', type: 'consumable', icon: '🧪', effect: { type: 'xp', value: 250 } },
+  { name: 'Stat Elixir', description: 'Grants 3 bonus Stat Points.', rarity: 'Epic', type: 'consumable', icon: '✨', effect: { type: 'stat_point', value: 3 } },
+  { name: 'Monarch Crest', description: 'Equips the legendary title "Monarch of Discipline".', rarity: 'Legendary', type: 'badge', icon: '👑', effect: { type: 'title', titleReward: 'Monarch of Discipline' } },
+];
 
 // ─────────────────────────────────────────────────────────
 // MAIN SEED FUNCTION
@@ -184,30 +205,47 @@ async function seedDatabase() {
     await Quest.deleteMany({});
     await Dungeon.deleteMany({});
     await Challenge.deleteMany({});
+    await Skill.deleteMany({});
+    await Item.deleteMany({});
+    await Boss.deleteMany({});
     console.log('   Done clearing.\n');
 
     // Insert all data
     console.log('📚 Seeding Achievements...');
     const insertedAchievements = await Achievement.insertMany(achievements);
-    console.log(`   ✅ ${insertedAchievements.length} achievements inserted.`);
 
     console.log('📜 Seeding Quests...');
     const insertedQuests = await Quest.insertMany(quests);
-    console.log(`   ✅ ${insertedQuests.length} quests inserted.`);
 
     console.log('🏰 Seeding Dungeons...');
     const insertedDungeons = await Dungeon.insertMany(dungeons);
-    console.log(`   ✅ ${insertedDungeons.length} dungeons inserted.`);
 
     console.log('⚔️  Seeding Challenges...');
     const insertedChallenges = await Challenge.insertMany(challenges);
-    console.log(`   ✅ ${insertedChallenges.length} challenges inserted.`);
+
+    console.log('⚡ Seeding Skills...');
+    const insertedSkills = await Skill.insertMany(skills);
+
+    console.log('🎒 Seeding Items...');
+    const insertedItems = await Item.insertMany(items);
+
+    console.log('👹 Seeding Boss Battle...');
+    await Boss.create({
+      name: 'The Procrastination King',
+      title: 'Monarch of Distraction',
+      description: 'A formidable entity feeding on unfulfilled goals. Complete real-world activities to strike!',
+      maxHp: 10000,
+      currentHp: 10000,
+      rewards: { xp: 2500, title: 'Sloth Slayer', statPoints: 10 }
+    });
 
     console.log('\n🎉 ─── SEED COMPLETE ───');
     console.log(`   Achievements : ${insertedAchievements.length}`);
     console.log(`   Quests       : ${insertedQuests.length}`);
     console.log(`   Dungeons     : ${insertedDungeons.length}`);
     console.log(`   Challenges   : ${insertedChallenges.length}`);
+    console.log(`   Skills       : ${insertedSkills.length}`);
+    console.log(`   Items        : ${insertedItems.length}`);
     console.log('\n✅ Database is ready. You can now register and login!');
 
     process.exit(0);
