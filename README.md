@@ -1,76 +1,57 @@
-# Solo Leveling - MERN Application
+# Solo Leveling — The System (V3.0)
 
-A self-improvement community platform where users level up their study skills, physical fitness, and mental health.
+A full-stack, interactive 3D real-life self-improvement and hunter progression platform built on React 18, Vite, Three.js / React Three Fiber, Framer Motion, GSAP, Express 5, and MongoDB.
 
-## features
-
-- **Auth System**: Register/Login with JWT, Roles (User, Mod, Admin).
-- **Study Leveling**: Share strategies, streak tracking.
-- **Gym**: Workout logs (Home/Gym).
-- **Mental**: Mood tracking and journaling.
-- **Challenges**: Gamified challenges (30-day streak, etc).
-- **Dashboard**: Personal progress visualization.
+## Features
+- **3D Hunter Headquarters (`Dashboard`)**: Quayline-inspired operations console featuring an interactive 7-zone 3D headquarters (`HunterHeadquarters`), shift-clock lighting scrubber, activity heat mode, live HP/MP/Fatigue telemetry, daily quests, main quest milestones, and boss raid status.
+- **Cinematic System Components**:
+  - `CinematicEntrance` (architectural atrium transition)
+  - `GlassTabs` (optical liquid-glass 5-category primary & secondary navigation)
+  - `RimeSurface` (procedural branching frost surface that melts under pointer warmth)
+  - `FullstopButton` (pill actions with trailing dot liquid-ink flood)
+  - `FlameAzureCanvas` (shared GPU WebGL FBM shader background)
+  - `Fuse` (jagged noise-driven combustion countdown)
+  - `Drift` (snowfall accumulation and clump detachment)
+  - `Selvedge` (Verlet cloth-mesh date-range picker)
+  - `FocusBlinds` (Venetian blind environmental daylight-to-dusk focus switch)
+  - `TempraMoodScene` (weather-reactive 3D mood companion in Mental Wellness)
+- **Complete Progression Loop**: Daily quests, Main quests, Discipline challenges, Study & Deep Focus sessions, Physical Conditioning workouts, Habit streaks, Tempra Mental Wellness, Dungeon Gates, World Boss Raids, Shadow Army, Skill Tree, Inventory, Guilds, Leaderboards, and Support Desk.
 
 ## Tech Stack
+- **Frontend**: React 18, Vite 5, React Router v6, Framer Motion, Three.js, React Three Fiber v8, Drei v9, GSAP, Recharts, Axios, Playwright (devDependency).
+- **Backend**: Node.js, Express 5, Mongoose 9, MongoDB, JWT (`bcryptjs` + `jsonwebtoken`), Helmet, CORS.
 
-- **Frontend**: React (Vite), CSS (Custom Premium Design), React Router, Axios.
-- **Backend**: Node.js, Express, MongoDB (Mongoose), JWT.
+## Installation & Setup
 
-## Setup Instructions
-
-### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (Local or Atlas URI)
-
-### 1. Backend Setup
-
-1. Navigate to the `backend` folder:
+1. **Install dependencies**:
    ```bash
+   cd backend && npm install
+   cd ../frontend && npm install
+   ```
+
+2. **Environment Configuration**:
+   Copy `backend/.env.example` to `backend/.env` and set your local values:
+   ```env
+   PORT=5000
+   MONGO_URI=mongodb://127.0.0.1:27017/solo-leveling
+   JWT_SECRET=your_secret_key
+   NODE_ENV=development
+   ```
+
+3. **Run Backend & Frontend**:
+   ```bash
+   # Terminal 1 (Backend)
    cd backend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Configure Environment:
-   - Create a `.env` file (already provided) with `MONGO_URI` and `JWT_SECRET`.
-4. Start the Server:
-   ```bash
-   npm start
-   # or
    node server.js
-   ```
-   Server runs on http://localhost:5000
 
-### 2. Frontend Setup
-
-1. Navigate to the `frontend` folder:
-   ```bash
+   # Terminal 2 (Frontend)
    cd frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the Development Server:
-   ```bash
    npm run dev
    ```
-   App runs on http://localhost:5173 (or 3000 if configured).
 
-### 3. Usage
-- Open the frontend URL.
-- Register an account.
-- Start leveling up!
-
-## Project Structure
-- `/backend`: API and Database logic.
-- `/frontend`: React UI.
-
-## Environment Variables (.env example)
-```
-PORT=5000
-MONGO_URI=mongodb://localhost:27017/sololeveling
-JWT_SECRET=your_secret_key
-NODE_ENV=development
-```
+4. **Lint & Production Build**:
+   ```bash
+   cd frontend
+   npx eslint "src/**/*.{js,jsx}"
+   npm run build
+   ```
